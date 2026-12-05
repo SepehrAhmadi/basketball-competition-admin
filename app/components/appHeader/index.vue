@@ -110,7 +110,7 @@
                 @click="onSubItemClick(item as any, subItem)"
               >
                 <div class="tw:flex tw:justify-center tw:items-center tw:gap-3">
-                  <icon-arrow-down-right
+                  <icon-arrow-down-left
                     class="tw:text-[16px] tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:transition tw:duration-150"
                   />
                   <transition name="slide-text">
