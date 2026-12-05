@@ -31,6 +31,55 @@
           </v-card-title>
           <v-card-text>
             <v-form ref="formRef">
+              <div class="tw:flex tw:justify-start tw:items-center tw:gap-4 tw:mb-4!">
+                <div
+                  class="tw:w-20 tw:h-20 tw:rounded-full tw:border tw:border-gray-300 tw:dark:border-gray-600 tw:overflow-hidden tw:shrink-0 tw:bg-gray-50 tw:dark:bg-gray-400"
+                >
+                  <img
+                    :src="logoPreview"
+                    alt="لوگوی لیگ"
+                    class="tw:object-cover tw:w-full tw:h-full"
+                    :class="logo ? '' : 'tw:p-3.5!'"
+                  />
+                </div>
+                <div>
+                  <div class="tw:flex tw:flex-col tw:gap-1 tw:mb-2">
+                    <div class="tw:text-gray-600 tw:dark:text-gray-400 tw:text-[11px]">
+                      تصویر را در ابعاد مربعی انتخاب کنید
+                    </div>
+                    <div class="tw:text-gray-600 tw:dark:text-gray-400 tw:text-[11px]">
+                      فرمت عکس باید PNG یا JPG باشد
+                    </div>
+                  </div>
+                  <input
+                    ref="fileInputRef"
+                    type="file"
+                    accept="image/png,image/jpeg,image/jpg"
+                    class="tw:hidden"
+                    aria-label="انتخاب لوگوی لیگ"
+                    @change="handleLogoChange"
+                  />
+                  <div class="tw:flex tw:items-center tw:gap-2 tw:mt-2!">
+                    <v-btn
+                      size="small"
+                      class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md! tw:text-[12px]!"
+                      aria-label="انتخاب لوگوی لیگ"
+                      @click="triggerFileInput"
+                    >
+                      انتخاب تصویر
+                    </v-btn>
+                    <v-btn
+                      v-if="hasLogo"
+                      size="small"
+                      class="tw:bg-red-500! hover:tw:bg-red-500/90! tw:text-white! tw:rounded-md! tw:text-[12px]!"
+                      aria-label="حذف لوگوی لیگ"
+                      @click="removeLogo"
+                    >
+                      <icon-trash class="tw:text-[16px]" />
+                    </v-btn>
+                  </div>
+                </div>
+              </div>
               <v-text-field
                 v-model="form.name"
                 variant="outlined"
@@ -175,15 +224,31 @@
             xl="4"
           >
             <v-card rounded="lg" class="tw:relative! tw:px-4! tw:py-5!">
-              <div class="tw:text-[15px]! tw:font-bold! tw:truncate">
-                {{ item.name }}
-              </div>
-              <div
-                class="tw:flex tw:flex-wrap tw:gap-x-2 tw:mt-2! tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]!"
-              >
-                <span>رده سنی: {{ item.ageCategory?.name ?? "—" }}</span>
-                <span>|</span>
-                <span>{{ item.editionsCount ?? 0 }} دوره</span>
+              <div class="tw:flex tw:justify-start tw:items-center tw:gap-3">
+                <v-avatar
+                  size="53"
+                  class="tw:bg-gray-100! tw:dark:bg-gray-700! tw:shrink-0!"
+                >
+                  <v-img
+                    v-if="item.logoUrl"
+                    :src="item.logoUrl"
+                    alt="لوگوی لیگ"
+                    cover
+                  />
+                  <icon-cup v-else class="tw:text-[25px] tw:text-color-lighter" />
+                </v-avatar>
+                <div class="tw:min-w-0">
+                  <div class="tw:text-[15px]! tw:font-bold! tw:truncate">
+                    {{ item.name }}
+                  </div>
+                  <div
+                    class="tw:flex tw:flex-wrap tw:gap-x-2 tw:mt-1! tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]!"
+                  >
+                    <span>رده سنی: {{ item.ageCategory?.name ?? "—" }}</span>
+                    <span>|</span>
+                    <span>{{ item.editionsCount ?? 0 }} دوره</span>
+                  </div>
+                </div>
               </div>
               <div class="tw:flex tw:justify-end tw:mt-4!">
                 <div
@@ -311,6 +376,7 @@
 import { useAgeCategoryStore } from "~/store/ageCategory";
 import { useHandlerStore } from "~/store/handler";
 import { useLeagueSeriesStore } from "~/store/leagueSeries";
+import defaultLeagueLogo from "~/assets/image/league.png";
 
 const { hasPermission } = usePermission();
 const { setPageTitle } = usePageTitle();
@@ -327,6 +393,11 @@ const totalItems = computed(() => leagueSeriesStore.seriesListMeta?.total ?? 0);
 const editingSeries = ref<any>(null);
 const formRef = ref<any>(null);
 const form = reactive({ name: "", ageCategoryId: null as number | null });
+const fileInputRef = ref<HTMLInputElement | null>(null);
+const logo = ref<File | null>(null);
+const logoPreview = ref<string>(defaultLeagueLogo);
+const removeLogoFlag = ref(false);
+const hasLogo = computed(() => logoPreview.value !== defaultLeagueLogo);
 const nameRules = [
   (value: string) => !!value?.trim() || "نام لیگ الزامی است",
   (value: string) =>
@@ -381,16 +452,55 @@ const onPaginationUpdate = (options: {
   loadSeries();
 };
 
+const triggerFileInput = () => {
+  fileInputRef.value?.click();
+};
+
+const handleLogoChange = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  logo.value = file;
+  logoPreview.value = URL.createObjectURL(file);
+  removeLogoFlag.value = false;
+};
+
+const removeLogo = () => {
+  logo.value = null;
+  logoPreview.value = defaultLeagueLogo;
+  removeLogoFlag.value = true;
+  if (fileInputRef.value) fileInputRef.value.value = "";
+};
+
 const openEdit = (series: any) => {
   editingSeries.value = series;
   form.name = series.name;
   form.ageCategoryId = series.ageCategory?.id ?? null;
+  logo.value = null;
+  logoPreview.value = series.logoUrl ?? defaultLeagueLogo;
+  removeLogoFlag.value = false;
+  if (fileInputRef.value) fileInputRef.value.value = "";
 };
 
 const resetForm = () => {
   editingSeries.value = null;
   form.name = "";
   form.ageCategoryId = null;
+  logo.value = null;
+  logoPreview.value = defaultLeagueLogo;
+  removeLogoFlag.value = false;
+  if (fileInputRef.value) fileInputRef.value.value = "";
+};
+
+const buildFormData = (withCategory: boolean) => {
+  const formData = new FormData();
+  formData.append("name", form.name.trim());
+  if (withCategory && form.ageCategoryId) {
+    formData.append("ageCategoryId", String(form.ageCategoryId));
+  }
+  if (logo.value) formData.append("logo", logo.value);
+  formData.append("removeLogo", String(removeLogoFlag.value));
+  return formData;
 };
 
 const onFormSubmit = () => {
@@ -399,7 +509,7 @@ const onFormSubmit = () => {
 
     if (editingSeries.value) {
       leagueSeriesStore
-        .updateLeagueSeries(editingSeries.value.id, { name: form.name.trim() })
+        .updateLeagueSeries(editingSeries.value.id, buildFormData(false))
         .then((success) => {
           if (!success) return;
           resetForm();
@@ -410,10 +520,7 @@ const onFormSubmit = () => {
 
     if (!form.ageCategoryId) return;
     leagueSeriesStore
-      .createLeagueSeries({
-        name: form.name.trim(),
-        ageCategoryId: form.ageCategoryId,
-      })
+      .createLeagueSeries(buildFormData(true))
       .then((created) => {
         if (!created) return;
         resetForm();

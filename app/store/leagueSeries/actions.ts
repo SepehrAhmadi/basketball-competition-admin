@@ -56,7 +56,9 @@ export function useLeagueSeriesActions(state: StateType) {
     handlerStore.loadingBtn = true;
 
     return axios
-      .post("/admin/league-series", payload)
+      .post("/admin/league-series", payload, {
+        headers: { "Content-Type": "multipart/form-data" },
+      })
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
         return res.data.data;
@@ -79,7 +81,9 @@ export function useLeagueSeriesActions(state: StateType) {
     handlerStore.loadingBtn = true;
 
     return axios
-      .put(`/admin/league-series/${seriesId}`, payload)
+      .put(`/admin/league-series/${seriesId}`, payload, {
+        headers: { "Content-Type": "multipart/form-data" },
+      })
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
         return true;

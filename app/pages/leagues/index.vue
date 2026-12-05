@@ -166,22 +166,37 @@
             xl="6"
           >
             <v-card rounded="lg" class="tw:relative! tw:px-4! tw:py-5!">
-              <div class="tw:flex tw:items-center tw:justify-between tw:gap-2">
-                <div class="tw:text-[15px]! tw:font-bold! tw:truncate">
-                  {{ item.series?.name ?? "—" }}
-                </div>
-                <v-chip
-                  size="x-small"
-                  variant="tonal"
-                  :color="leagueStatusColor(item.status)"
+              <div class="tw:flex tw:items-center tw:gap-3">
+                <v-avatar
+                  size="53"
+                  class="tw:bg-gray-100! tw:dark:bg-gray-700! tw:shrink-0!"
                 >
-                    {{ leagueStatusLabel(item.status) }}
-                </v-chip>
-              </div>
+                  <v-img
+                    v-if="item.series?.logoUrl"
+                    :src="item.series.logoUrl"
+                    alt="لوگوی لیگ"
+                    cover
+                  />
+                  <icon-cup v-else class="tw:text-[20px] tw:text-color-lighter" />
+                </v-avatar>
+                <div class="tw:flex-1 tw:min-w-0">
+                  <div class="tw:flex tw:items-center tw:justify-between tw:gap-2">
+                    <div class="tw:text-[15px]! tw:font-bold! tw:truncate">
+                      {{ item.series?.name ?? "—" }}
+                    </div>
+                    <v-chip
+                      size="x-small"
+                      variant="tonal"
+                      :color="leagueStatusColor(item.status)"
+                      class="tw:shrink-0!"
+                    >
+                        {{ leagueStatusLabel(item.status) }}
+                    </v-chip>
+                  </div>
 
-              <div
-                class="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mt-2!"
-              >
+                  <div
+                    class="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mt-2!"
+                  >
                 <div
                   class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]!"
                 >
@@ -198,6 +213,8 @@
                   class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]!"
                 >
                  {{ item.teamsCount ?? 0 }} تیم
+                </div>
+                  </div>
                 </div>
               </div>
 
