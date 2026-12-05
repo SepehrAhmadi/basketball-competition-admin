@@ -386,76 +386,132 @@
             </div>
 
             <v-form v-else ref="formRef">
-              <div v-if="editingId" class="tw:flex tw:flex-col tw:gap-2 tw:text-[11px]! tw:mb-4!">
-                <div>لیگ (سری): {{ leagueStore.leagueDetail?.series?.name ?? "—" }}</div>
-                <div>رده سنی: {{ leagueStore.leagueDetail?.ageCategory?.name ?? "—" }}</div>
-                <div>فصل: {{ leagueStore.leagueDetail?.season?.name ?? "—" }}</div>
-                <div>حداقل تاریخ تولد: {{ leagueStore.leagueDetail?.minBirthDate ?? "—" }}</div>
-              </div>
-
-              <template v-else>
-                <v-alert
-                  v-if="!canLoadCategories"
-                  type="info"
-                  variant="tonal"
-                  density="compact"
-                  class="tw:text-[12px]!"
-                >
-                  برای انتخاب رده‌ی سنی به دسترسی مشاهده‌ی رده‌ها یا لیگ‌ها نیاز دارید.
-                </v-alert>
-                <v-select
-                  v-model="form.ageCategoryId"
-                  :items="ageCategoryStore.ageCategoryList"
-                  item-title="name"
-                  item-value="id"
-                  variant="outlined"
-                  density="compact"
-                  hide-details
-                  dir="rtl"
-                  class="tw:mt-4!"
-                  no-data-text="موردی یافت نشد"
-                  @update:model-value="onCategoryChange"
-                >
-                  <template #label><span class="tw:text-[12px]">رده سنی</span><span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"> (الزامی)</span></template>
-                </v-select>
-                <v-select
-                  v-model="form.seriesId"
-                  :items="dropdownStore.leagueSeriesResult"
-                  item-title="label"
-                  item-value="value"
-                  variant="outlined"
-                  density="compact"
-                  hide-details
-                  dir="rtl"
-                  class="tw:mt-4!"
-                  :disabled="!form.ageCategoryId"
-                  no-data-text="موردی یافت نشد"
-                  @update:menu="onSeriesMenuOpen"
-                >
-                  <template #label><span class="tw:text-[12px]">لیگ (سری)</span><span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"> (الزامی)</span></template>
-                </v-select>
-                <v-select
-                  v-model="form.seasonId"
-                  :items="dropdownStore.seasonsResult"
-                  item-title="label"
-                  item-value="value"
-                  variant="outlined"
-                  density="compact"
-                  hide-details
-                  dir="rtl"
-                  class="tw:mt-4!"
-                  no-data-text="موردی یافت نشد"
-                  @update:model-value="loadCutoffPreview"
-                >
-                  <template #label><span class="tw:text-[12px]">فصل</span><span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"> (الزامی)</span></template>
-                </v-select>
-                <v-alert v-if="cutoffPreview?.minBirthDate" type="info" variant="tonal" density="compact" class="tw:mt-4! tw:text-[11px]!">
+              <v-alert
+                v-if="editingId"
+                type="info"
+                variant="tonal"
+                density="compact"
+                class="tw:text-[11px]! tw:mb-4!"
+              >
+                اطلاعات پایه‌ی دوره پس از ثبت قابل تغییر نیستند و فقط برای مشاهده نمایش داده می‌شوند.
+              </v-alert>
+              <v-alert
+                v-if="!editingId && !canLoadCategories"
+                type="info"
+                variant="tonal"
+                density="compact"
+                class="tw:text-[12px]!"
+              >
+                برای انتخاب رده‌ی سنی به دسترسی مشاهده‌ی رده‌ها یا لیگ‌ها نیاز دارید.
+              </v-alert>
+              <v-text-field
+                v-if="editingId"
+                :model-value="leagueStore.leagueDetail?.ageCategory?.name ?? '—'"
+                label="رده سنی"
+                variant="outlined"
+                density="compact"
+                hide-details
+                dir="rtl"
+                readonly
+                class="tw:mt-4!"
+              />
+              <v-select
+                v-else
+                v-model="form.ageCategoryId"
+                :items="ageCategoryStore.ageCategoryList"
+                item-title="name"
+                item-value="id"
+                variant="outlined"
+                density="compact"
+                hide-details
+                dir="rtl"
+                class="tw:mt-4!"
+                no-data-text="موردی یافت نشد"
+                @update:model-value="onCategoryChange"
+              >
+                <template #label>
+                  <span class="tw:text-[12px]">رده سنی</span>
+                  <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"> (الزامی)</span>
+                </template>
+              </v-select>
+              <v-text-field
+                v-if="editingId"
+                :model-value="leagueStore.leagueDetail?.series?.name ?? '—'"
+                label="لیگ (سری)"
+                variant="outlined"
+                density="compact"
+                hide-details
+                dir="rtl"
+                readonly
+                class="tw:mt-4!"
+              />
+              <v-select
+                v-else
+                v-model="form.seriesId"
+                :items="dropdownStore.leagueSeriesResult"
+                item-title="label"
+                item-value="value"
+                variant="outlined"
+                density="compact"
+                hide-details
+                dir="rtl"
+                class="tw:mt-4!"
+                :disabled="!form.ageCategoryId"
+                no-data-text="موردی یافت نشد"
+                @update:menu="onSeriesMenuOpen"
+              >
+                <template #label>
+                  <span class="tw:text-[12px]">لیگ (سری)</span>
+                  <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"> (الزامی)</span>
+                </template>
+              </v-select>
+              <v-text-field
+                v-if="editingId"
+                :model-value="leagueStore.leagueDetail?.season?.name ?? '—'"
+                label="فصل"
+                variant="outlined"
+                density="compact"
+                hide-details
+                dir="rtl"
+                readonly
+                class="tw:mt-4!"
+              />
+              <v-select
+                v-else
+                v-model="form.seasonId"
+                :items="dropdownStore.seasonsResult"
+                item-title="label"
+                item-value="value"
+                variant="outlined"
+                density="compact"
+                hide-details
+                dir="rtl"
+                class="tw:mt-4!"
+                no-data-text="موردی یافت نشد"
+                @update:model-value="loadCutoffPreview"
+              >
+                <template #label>
+                  <span class="tw:text-[12px]">فصل</span>
+                  <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"> (الزامی)</span>
+                </template>
+              </v-select>
+                <v-alert v-if="!editingId && cutoffPreview?.minBirthDate" type="info" variant="tonal" density="compact" class="tw:mt-4! tw:text-[11px]!">
                   حداقل تاریخ تولد برای این رده و فصل: {{ cutoffPreview.minBirthDate }}
                 </v-alert>
-                <v-alert v-else-if="showCutoffMissing" type="warning" variant="tonal" density="compact" class="tw:mt-4! tw:text-[11px]!">
+                <v-alert v-else-if="!editingId && showCutoffMissing" type="warning" variant="tonal" density="compact" class="tw:mt-4! tw:text-[11px]!">
                   <div>برای این رده سنی و فصل، حدنصاب سنی تعریف نشده است.</div>
                 </v-alert>
-              </template>
+              <v-text-field
+                v-if="editingId"
+                :model-value="leagueStore.leagueDetail?.minBirthDate ?? '—'"
+                label="حداقل تاریخ تولد"
+                variant="outlined"
+                density="compact"
+                hide-details
+                dir="rtl"
+                readonly
+                class="tw:mt-4! tw:[&_.v-field__input]:text-center! tw:[&_.v-field__input]:mr-9!"
+              />
 
               <div class="tw:relative! tw:mt-4!">
                 <label
@@ -533,27 +589,32 @@
                 </template>
               </v-textarea>
 
-              <v-btn
-                block
-                :loading="handlerStore.loadingBtn"
-                :disabled="handlerStore.loadingBtn"
-                class="tw:bg-secondary-dark! tw:dark:bg-secondary-dark! tw:text-white! tw:rounded-md! tw:mt-4!"
-                @click="onFormSubmit"
-              >
-                <icon-check class="tw:text-[18px]" />
-                <span class="tw:mr-1!">{{
-                  editingId ? "ذخیره" : "افزودن"
-                }}</span>
-              </v-btn>
-              <v-btn
-                v-if="editingId"
-                block
-                variant="text"
-                class="tw:mt-2!"
-                @click="openCreateMode"
-              >
-                انصراف
-              </v-btn>
+              <div class="tw:mt-4! tw:flex tw:gap-2">
+                <v-btn
+                  block
+                  :loading="handlerStore.loadingBtn"
+                  :disabled="handlerStore.loadingBtn"
+                  :class="[
+                    'tw:bg-secondary-dark! tw:dark:bg-secondary-dark! tw:text-white! tw:rounded-md!',
+                    editingId ? 'tw:w-1/2! tw:min-w-0! tw:flex-1!' : 'tw:w-full!',
+                  ]"
+                  @click="onFormSubmit"
+                >
+                  <icon-check class="tw:text-[18px]" />
+                  <span class="tw:mr-1!">{{
+                    editingId ? "ذخیره" : "افزودن"
+                  }}</span>
+                </v-btn>
+                <v-btn
+                  v-if="editingId"
+                  block
+                  variant="outlined"
+                  class="tw:w-1/2! tw:min-w-0! tw:flex-1!"
+                  @click="openCreateMode"
+                >
+                  انصراف
+                </v-btn>
+              </div>
             </v-form>
             </template>
 
@@ -1220,12 +1281,20 @@ const openEdit = (id: number) => {
   resetFormatForm();
   leagueStore.getLeagueById(id).then((detail) => {
     if (!detail) return;
+    form.ageCategoryId = detail.ageCategory?.id ?? null;
     form.seriesId = detail.series?.id ?? null;
     form.seasonId = detail.season?.id ?? null;
     form.startDate = detail.startDate || "";
     form.endDate = detail.endDate || "";
     form.rosterDeadline = detail.rosterDeadline || "";
     form.description = detail.description || "";
+    if (form.ageCategoryId) {
+      dropdownStore.getLeagueSeriesDropdown({
+        ageCategoryId: form.ageCategoryId,
+        page: 1,
+        pageSize: 100,
+      });
+    }
   });
 };
 
