@@ -158,6 +158,7 @@ interface SubItem {
   id: string;
   title: string;
   routeName: string;
+  permission?: string;
 }
 
 interface MainItem {
@@ -206,11 +207,13 @@ const menuItems = computed(() => {
       subItems: null,
     },
     {
-      id: "leagues",
-      title: "مدیریت لیگ‌ها",
+      id: "league-management",
+      title: "مدیریت لیگ",
       icon: layerIcon,
-      routeName: "leagues",
-      subItems: null,
+      subItems: [
+        { id: "league-series", title: "مدیریت لیگ‌ها", routeName: "league-series", permission: "league-series.view" },
+        { id: "league-editions", title: "مدیریت دوره‌های لیگ", routeName: "leagues", permission: "leagues.view" },
+      ],
     },
     {
       id: "competition",
@@ -228,16 +231,21 @@ const menuItems = computed(() => {
     },
   ];
 
-  return items.filter((item) => {
-    if (item.id === "users") return hasPermission("users.view");
-    if (item.id === "organizations") return hasPermission("organizations.view");
-    if (item.id === "seasons") return hasPermission("seasons.view");
+  return items.flatMap((item) => {
+    if (item.id === "league-management") {
+      const subItems = item.subItems?.filter(
+        (sub) => sub.permission && hasPermission(sub.permission),
+      );
+      return subItems?.length ? [{ ...item, subItems }] : [];
+    }
+    if (item.id === "users") return hasPermission("users.view") ? [item] : [];
+    if (item.id === "organizations") return hasPermission("organizations.view") ? [item] : [];
+    if (item.id === "seasons") return hasPermission("seasons.view") ? [item] : [];
     if (item.id === "age-categories")
-      return hasPermission("age-categories.view");
-    if (item.id === "teams") return hasPermission("teams.view");
-    if (item.id === "leagues") return hasPermission("leagues.view");
-    if (item.id === "competition") return hasPermission("competition.view");
-    return true;
+      return hasPermission("age-categories.view") ? [item] : [];
+    if (item.id === "teams") return hasPermission("teams.view") ? [item] : [];
+    if (item.id === "competition") return hasPermission("competition.view") ? [item] : [];
+    return [item];
   });
 });
 

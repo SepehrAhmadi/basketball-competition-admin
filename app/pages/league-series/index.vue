@@ -1,0 +1,325 @@
+<template>
+  <div dir="rtl">
+    <v-row v-if="!hasPermission('league-series.view')">
+      <v-col cols="12">
+        <v-card class="tw:rounded-xl!">
+          <v-card-text class="tw:flex tw:flex-col tw:items-center tw:justify-center tw:gap-2 tw:py-16!">
+            <icon-lock class="tw:text-[35px] tw:text-color-lighter" />
+            <div class="tw:text-color-lighter tw:text-[14px]">
+              شما دسترسی لازم برای مشاهده این بخش را ندارید.
+            </div>
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
+
+    <v-row v-else dir="ltr" align="start">
+      <v-col
+        v-if="hasPermission('league-series.create') || (hasPermission('league-series.update') && editingSeries)"
+        cols="12"
+        md="4"
+        dir="rtl"
+      >
+        <v-card class="tw:rounded-xl!">
+          <v-card-title class="tw:text-[14px]! tw:font-bold! tw:mb-2!">
+            {{ editingSeries ? "ویرایش لیگ" : "افزودن لیگ" }}
+          </v-card-title>
+          <v-card-text>
+            <v-form ref="formRef">
+              <v-text-field
+                v-model="form.name"
+                variant="outlined"
+                density="compact"
+                dir="rtl"
+                :rules="nameRules"
+              >
+                <template #label>
+                  <span class="tw:text-[12px]">نام لیگ</span>
+                  <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"> (الزامی)</span>
+                </template>
+              </v-text-field>
+              <v-select
+                v-model="form.ageCategoryId"
+                :items="ageCategoryStore.ageCategoryList"
+                item-title="name"
+                item-value="id"
+                variant="outlined"
+                density="compact"
+                dir="rtl"
+                class="tw:mt-4!"
+                :disabled="!!editingSeries"
+                :rules="editingSeries ? [] : categoryRules"
+              >
+                <template #label>
+                  <span class="tw:text-[12px]">رده سنی</span>
+                  <span v-if="!editingSeries" class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"> (الزامی)</span>
+                </template>
+                <template v-if="editingSeries" #details>
+                  <div class="tw:text-[11px] tw:px-3 tw:pt-1">رده‌ی سنی بعد از ساخت قابل تغییر نیست</div>
+                </template>
+              </v-select>
+              <div class="tw:flex tw:justify-end tw:gap-2 tw:mt-4!">
+                <v-btn v-if="editingSeries" variant="text" @click="resetForm">انصراف</v-btn>
+                <v-btn
+                  class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
+                  :loading="handlerStore.loadingBtn"
+                  :disabled="handlerStore.loadingBtn"
+                  @click="onFormSubmit"
+                >
+                  {{ editingSeries ? "ذخیره" : "افزودن" }}
+                </v-btn>
+              </div>
+            </v-form>
+          </v-card-text>
+        </v-card>
+      </v-col>
+
+      <v-col
+        cols="12"
+        :md="hasPermission('league-series.create') || (hasPermission('league-series.update') && editingSeries) ? 8 : 12"
+        dir="rtl"
+      >
+        <v-card class="tw:rounded-xl! tw:mb-4!">
+          <v-card-text>
+            <v-row align="center">
+              <v-col cols="12" sm="2"><BackBtn /></v-col>
+              <v-col cols="12" sm="5">
+                <v-text-field
+                  v-model="query"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  dir="rtl"
+                  @update:model-value="onSearchChange"
+                >
+                  <template #label><span class="tw:text-[12px]">جستجوی نام لیگ</span></template>
+                  <template #prepend-inner><icon-magnify class="tw:text-[18px] tw:text-color-lighter" /></template>
+                </v-text-field>
+              </v-col>
+              <v-col cols="12" sm="5">
+                <v-select
+                  v-model="ageCategoryFilter"
+                  :items="ageCategoryStore.ageCategoryList"
+                  item-title="name"
+                  item-value="id"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  clearable
+                  dir="rtl"
+                  @update:model-value="onFilterChange"
+                >
+                  <template #label><span class="tw:text-[12px]">رده سنی</span></template>
+                </v-select>
+              </v-col>
+            </v-row>
+          </v-card-text>
+        </v-card>
+
+        <div v-if="leagueSeriesStore.loading && !leagueSeriesStore.seriesList.length" class="tw:flex tw:justify-center tw:py-16">
+          <v-progress-circular indeterminate color="primary" />
+        </div>
+        <div v-else-if="!leagueSeriesStore.seriesList.length" class="tw:flex tw:justify-center tw:items-center tw:gap-2 tw:py-16">
+          <icon-row-chart class="tw:text-color-lighter tw:text-[35px]" />
+          <div class="tw:text-color-lighter tw:text-[14px]">اطلاعاتی یافت نشد</div>
+        </div>
+        <v-row v-else dense>
+          <v-col v-for="item in leagueSeriesStore.seriesList" :key="item.id" cols="12" md="6" xl="4">
+            <v-card rounded="lg" class="tw:relative! tw:px-4! tw:py-5!">
+              <div class="tw:text-[15px]! tw:font-bold! tw:truncate">{{ item.name }}</div>
+              <div class="tw:flex tw:flex-wrap tw:gap-x-2 tw:mt-2! tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]!">
+                <span>رده سنی: {{ item.ageCategory?.name ?? "—" }}</span>
+                <span>|</span>
+                <span>{{ item.editionsCount ?? 0 }} دوره</span>
+              </div>
+              <div class="tw:flex tw:justify-end tw:mt-4!">
+                <div class="tw:inline-flex tw:items-stretch tw:overflow-hidden tw:rounded-lg tw:border tw:border-gray-300 tw:dark:border-gray-600">
+                  <v-tooltip location="top">
+                    <template #activator="{ props }">
+                      <v-btn v-bind="props" size="small" variant="text" rounded="0" class="tw:min-w-2!" @click="navigateTo(`/leagues?seriesId=${item.id}`)">
+                        <icon-list class="tw:text-[16px]" />
+                      </v-btn>
+                    </template>
+                    <span class="tw:text-xs tw:p-2">دوره‌ها</span>
+                  </v-tooltip>
+                  <v-tooltip v-if="hasPermission('league-series.update')" location="top">
+                    <template #activator="{ props }">
+                      <v-btn v-bind="props" size="small" variant="text" rounded="0" class="tw:min-w-2!" @click="openEdit(item)">
+                        <icon-edit-box class="tw:text-[16px]" />
+                      </v-btn>
+                    </template>
+                    <span class="tw:text-xs tw:p-2">ویرایش</span>
+                  </v-tooltip>
+                  <v-tooltip v-if="hasPermission('league-series.delete')" location="top">
+                    <template #activator="{ props }">
+                      <span v-bind="props">
+                        <v-btn size="small" variant="text" rounded="0" class="tw:min-w-2!" :disabled="!!item.deleteLock" @click="confirmDelete(item)">
+                          <icon-trash class="tw:text-[16px]" />
+                        </v-btn>
+                      </span>
+                    </template>
+                    <span class="tw:text-xs tw:p-2">{{ item.deleteLock?.message ?? "حذف" }}</span>
+                  </v-tooltip>
+                </div>
+              </div>
+            </v-card>
+          </v-col>
+        </v-row>
+
+        <v-card v-if="totalItems > pageSize" rounded="lg" class="tw:mt-4!">
+          <Pagination
+            v-model:page="page"
+            v-model:items-per-page="pageSize"
+            :items-length="totalItems"
+            @update-options="onPaginationUpdate"
+          />
+        </v-card>
+      </v-col>
+    </v-row>
+
+    <v-dialog v-model="deleteDialogOpen" max-width="400" dir="rtl" class="blur-dialog">
+      <v-card rounded="lg">
+        <v-card-title class="tw:bg-secondary-dark tw:dark:bg-primary-dark! tw:mb-3!">
+          <div class="tw:flex tw:justify-between tw:items-center">
+            <div class="tw:invisible"><v-btn icon variant="plain" size="x-small"><icon-close class="tw:text-[18px] tw:text-white!" /></v-btn></div>
+            <div class="tw:text-[14px]! tw:text-white">حذف لیگ</div>
+            <v-btn icon variant="plain" size="x-small" @click="deleteDialogOpen = false"><icon-close class="tw:text-[18px] tw:text-white!" /></v-btn>
+          </div>
+        </v-card-title>
+        <v-card-text class="tw:text-[16px]! tw:text-center!">آیا از حذف «{{ deleteTarget?.name }}» مطمئن هستید؟</v-card-text>
+        <v-card-actions class="tw:justify-end!">
+          <v-btn variant="text" @click="deleteDialogOpen = false">انصراف</v-btn>
+          <v-btn class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!" :loading="handlerStore.loadingBtn" :disabled="handlerStore.loadingBtn" @click="onDeleteConfirm"><icon-trash class="tw:text-[18px]" /><span class="tw:mr-1!">حذف</span></v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { useAgeCategoryStore } from "~/store/ageCategory";
+import { useHandlerStore } from "~/store/handler";
+import { useLeagueSeriesStore } from "~/store/leagueSeries";
+
+const { hasPermission } = usePermission();
+const { setPageTitle } = usePageTitle();
+watchEffect(() => setPageTitle("مدیریت لیگ‌ها"));
+
+const leagueSeriesStore = useLeagueSeriesStore();
+const ageCategoryStore = useAgeCategoryStore();
+const handlerStore = useHandlerStore();
+const page = ref(1);
+const pageSize = ref(8);
+const query = ref("");
+const ageCategoryFilter = ref<number | null>(null);
+const totalItems = computed(() => leagueSeriesStore.seriesListMeta?.total ?? 0);
+const editingSeries = ref<any>(null);
+const formRef = ref<any>(null);
+const form = reactive({ name: "", ageCategoryId: null as number | null });
+const nameRules = [
+  (value: string) => !!value?.trim() || "نام لیگ الزامی است",
+  (value: string) =>
+    (value?.trim().length >= 2 && value.trim().length <= 100) ||
+    "نام لیگ باید بین ۲ تا ۱۰۰ کاراکتر باشد",
+];
+const categoryRules = [
+  (value: number | null) => !!value || "رده سنی الزامی است",
+];
+const deleteDialogOpen = ref(false);
+const deleteTarget = ref<any>(null);
+let searchTimeout: ReturnType<typeof setTimeout> | null = null;
+let lastLoadedKey = "";
+
+const loadSeries = () => {
+  const params: Record<string, any> = { page: page.value, pageSize: pageSize.value };
+  if (query.value) params.search = query.value;
+  if (ageCategoryFilter.value) params.ageCategoryId = ageCategoryFilter.value;
+  lastLoadedKey = JSON.stringify({ ...params });
+  return leagueSeriesStore.getLeagueSeries(params);
+};
+
+const onSearchChange = () => {
+  if (searchTimeout) clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => {
+    page.value = 1;
+    loadSeries();
+  }, 300);
+};
+
+const onFilterChange = () => {
+  page.value = 1;
+  loadSeries();
+};
+
+const onPaginationUpdate = (options: { page: number; itemsPerPage: number }) => {
+  page.value = options.page;
+  pageSize.value = options.itemsPerPage;
+  const key = JSON.stringify({ page: page.value, pageSize: pageSize.value, search: query.value || undefined, ageCategoryId: ageCategoryFilter.value || undefined });
+  if (key === lastLoadedKey) return;
+  loadSeries();
+};
+
+const openEdit = (series: any) => {
+  editingSeries.value = series;
+  form.name = series.name;
+  form.ageCategoryId = series.ageCategory?.id ?? null;
+};
+
+const resetForm = () => {
+  editingSeries.value = null;
+  form.name = "";
+  form.ageCategoryId = null;
+};
+
+const onFormSubmit = () => {
+  formRef.value?.validate().then(({ valid }: { valid: boolean }) => {
+    if (!valid) return;
+
+    if (editingSeries.value) {
+      leagueSeriesStore
+        .updateLeagueSeries(editingSeries.value.id, { name: form.name.trim() })
+        .then((success) => {
+          if (!success) return;
+          resetForm();
+          loadSeries();
+        });
+      return;
+    }
+
+    if (!form.ageCategoryId) return;
+    leagueSeriesStore
+      .createLeagueSeries({
+        name: form.name.trim(),
+        ageCategoryId: form.ageCategoryId,
+      })
+      .then((created) => {
+        if (!created) return;
+        resetForm();
+        loadSeries();
+      });
+  });
+};
+
+const confirmDelete = (series: any) => {
+  deleteTarget.value = series;
+  deleteDialogOpen.value = true;
+};
+
+const onDeleteConfirm = () => {
+  if (!deleteTarget.value) return;
+  leagueSeriesStore.deleteLeagueSeries(deleteTarget.value.id).then((success) => {
+    if (!success) return;
+    deleteDialogOpen.value = false;
+    deleteTarget.value = null;
+    loadSeries();
+  });
+};
+
+onMounted(() => {
+  if (!hasPermission("league-series.view")) return;
+  loadSeries();
+  if (ageCategoryStore.ageCategoryList.length === 0) {
+    ageCategoryStore.getAgeCategories({ page: 1, pageSize: 100 });
+  }
+});
+</script>

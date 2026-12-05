@@ -163,6 +163,17 @@ export function useAgeCategoryActions(state: StateType) {
       });
   };
 
+  const getCutoffBySeason = (ageCategoryId: number | string, seasonId: number | string) => {
+    const axios = useApi();
+
+    return axios
+      .get("/admin/age-category-cutoffs", {
+        params: { ageCategoryId, seasonId, page: 1, pageSize: 1 },
+      })
+      .then((res) => res.data.data.items?.[0] ?? null)
+      .catch(() => null);
+  };
+
   // POST /admin/age-category-cutoffs — verifyPermission("age-categories.create")
   const createCutoff = (value: any) => {
     const axios = useApi();
@@ -235,6 +246,7 @@ export function useAgeCategoryActions(state: StateType) {
     deleteAgeCategory,
     getCutoffs,
     getCutoffById,
+    getCutoffBySeason,
     createCutoff,
     updateCutoff,
     deleteCutoff,

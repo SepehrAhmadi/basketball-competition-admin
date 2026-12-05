@@ -19,6 +19,9 @@ export function useDropdownState() {
   const leaguesResult = ref<
     { value: number; label: string; status?: string }[]
   >([]);
+  const leagueSeriesResult = ref<
+    { value: number; label: string; ageCategoryId: number }[]
+  >([]);
   const teamStatuses = ref<{ value: string; label: string }[]>([]);
   const leagueFormats = ref<{ value: string; label: string }[]>([]);
   const groupRoundTypes = ref<{ value: string; label: string }[]>([]);
@@ -48,6 +51,7 @@ export function useDropdownState() {
     seasonsResult,
     organizationsResult,
     leaguesResult,
+    leagueSeriesResult,
     teamStatuses,
     leagueFormats,
     groupRoundTypes,

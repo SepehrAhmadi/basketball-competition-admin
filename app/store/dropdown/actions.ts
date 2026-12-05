@@ -270,13 +270,13 @@ handlerStore.loading = false
       });
   };
 
-  // Leagues for the competition page selector (admin only, all statuses).
+  // League editions for the competition page selector (admin only, all statuses).
   // Server-side search, no global loading flag.
   const getLeagueDropdown = (params?: any) => {
     const axios = useApi();
 
     return axios
-      .get("/dropdowns/admin/leagues", { params })
+      .get("/dropdowns/admin/league-editions", { params })
       .then((res) => {
         const list = res.data.data.items ?? res.data.data ?? [];
         state.leaguesResult.value = Array.isArray(list) ? list : [];
@@ -286,6 +286,22 @@ handlerStore.loading = false
         state.leaguesResult.value = [];
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+      });
+  };
+
+  const getLeagueSeriesDropdown = (params?: any) => {
+    const axios = useApi();
+
+    return axios
+      .get("/dropdowns/admin/league-series", { params })
+      .then((res) => {
+        const list = res.data.data.items ?? [];
+        state.leagueSeriesResult.value = Array.isArray(list) ? list : [];
+      })
+      .catch((err) => {
+        console.log(err);
+        state.leagueSeriesResult.value = [];
+        handlerStore.setError(err.response?.data?.message || "خطای سرور");
       });
   };
 
@@ -342,12 +358,12 @@ handlerStore.loading = false
   };
 
   // Groups of a league for the games filter / form (no global loading flag).
-  const getLeagueGroupDropdown = (leagueId: number | string) => {
+  const getLeagueGroupDropdown = (leagueEditionId: number | string) => {
     const axios = useApi();
 
     return axios
       .get("/dropdowns/admin/league-groups", {
-        params: { leagueId, page: 1, pageSize: 100 },
+        params: { leagueEditionId, page: 1, pageSize: 100 },
       })
       .then((res) => {
         const list = res.data.data.items ?? [];
@@ -364,7 +380,7 @@ handlerStore.loading = false
   let latestLeagueTeamsRequest = 0;
 
   const getLeagueTeamDropdown = (
-    leagueId: number | string,
+    leagueEditionId: number | string,
     groupId?: number | null,
   ) => {
     const axios = useApi();
@@ -373,7 +389,7 @@ handlerStore.loading = false
     return axios
       .get("/dropdowns/admin/league-teams", {
         params: {
-          leagueId,
+          leagueEditionId,
           page: 1,
           pageSize: 100,
           ...(groupId ? { groupId } : {}),
@@ -430,6 +446,7 @@ handlerStore.loading = false
     getSeasons,
     getOrganizationDropdown,
     getLeagueDropdown,
+    getLeagueSeriesDropdown,
     getTeamStatuses,
     getLeagueFormats,
     getGroupRoundTypes,

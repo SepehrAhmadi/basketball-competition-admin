@@ -20,7 +20,7 @@ export function useGameActions(state: StateType) {
     state.loading.value = true;
 
     return axios
-      .get(`/admin/leagues/${leagueId}/games`, { params })
+      .get(`/admin/league-editions/${leagueId}/games`, { params })
       .then((res) => {
         if (requestId !== latestGamesRequest) return true;
         const data = res.data.data;
@@ -32,7 +32,7 @@ export function useGameActions(state: StateType) {
         };
         state.gameSummary.value = data.summary ?? null;
         state.gameLock.value = data.lock ?? null;
-        state.gameLeague.value = data.league ?? null;
+        state.gameLeague.value = data.edition ?? null;
         return true;
       })
       .catch((err) => {
@@ -55,7 +55,7 @@ export function useGameActions(state: StateType) {
     const requestedLeagueId = leagueId;
 
     return axios
-      .get(`/admin/leagues/${leagueId}/games`, { params })
+      .get(`/admin/league-editions/${leagueId}/games`, { params })
       .then((res) =>
         requestId === latestPairRequest && activeLeagueId === requestedLeagueId
           ? (res.data.data.items ?? [])
@@ -69,7 +69,7 @@ export function useGameActions(state: StateType) {
     handlerStore.loadingBtn = true;
 
     return axios
-      .post(`/admin/leagues/${leagueId}/games`, value)
+      .post(`/admin/league-editions/${leagueId}/games`, value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
         return res.data.data ?? {};
@@ -109,7 +109,7 @@ export function useGameActions(state: StateType) {
   };
 
   const base = (leagueId: number | string) =>
-    `/admin/leagues/${leagueId}/games`;
+    `/admin/league-editions/${leagueId}/games`;
 
   const updateGameSchedule = (
     leagueId: number | string,

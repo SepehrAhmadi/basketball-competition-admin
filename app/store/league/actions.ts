@@ -7,13 +7,13 @@ type StateType = ReturnType<typeof useLeagueState>;
 export function useLeagueActions(state: StateType) {
   const handlerStore = useHandlerStore();
 
-  // GET /admin/leagues — verifyPermission("leagues.view")
+  // GET /admin/league-editions — verifyPermission("leagues.view")
   const getLeagues = (params: any) => {
     const axios = useApi();
     state.loading.value = true;
 
     return axios
-      .get("/admin/leagues", { params })
+      .get("/admin/league-editions", { params })
       .then((res) => {
         state.leagueList.value = res.data.data.items ?? res.data.data;
         state.leagueListMeta.value = res.data.data.meta ?? {
@@ -32,13 +32,13 @@ export function useLeagueActions(state: StateType) {
       });
   };
 
-  // GET /admin/leagues/:leagueId — verifyPermission("leagues.view")
+  // GET /admin/league-editions/:editionId — verifyPermission("leagues.view")
   const getLeagueById = (id: number | string) => {
     const axios = useApi();
     state.loading.value = true;
 
     return axios
-      .get(`/admin/leagues/${id}`)
+      .get(`/admin/league-editions/${id}`)
       .then((res) => {
         state.leagueDetail.value = res.data.data;
         return res.data.data;
@@ -54,80 +54,88 @@ export function useLeagueActions(state: StateType) {
       });
   };
 
-  // POST /admin/leagues — verifyPermission("leagues.create")
+  // POST /admin/league-editions — verifyPermission("leagues.create")
   const createLeague = (value: any) => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
     return axios
-      .post("/admin/leagues", value)
+      .post("/admin/league-editions", value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
       });
   };
 
-  // PUT /admin/leagues/:leagueId — verifyPermission("leagues.update")
+  // PUT /admin/league-editions/:editionId — verifyPermission("leagues.update")
   const updateLeague = (id: number | string, value: any) => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
     return axios
-      .put(`/admin/leagues/${id}`, value)
+      .put(`/admin/league-editions/${id}`, value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
       });
   };
 
-  // PATCH /admin/leagues/:leagueId/status — verifyPermission("leagues.update")
+  // PATCH /admin/league-editions/:editionId/status — verifyPermission("leagues.update")
   const updateLeagueStatus = (id: number | string, status: string) => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
     return axios
-      .patch(`/admin/leagues/${id}/status`, { status })
+      .patch(`/admin/league-editions/${id}/status`, { status })
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
       });
   };
 
-  // DELETE /admin/leagues/:leagueId — verifyPermission("leagues.delete")
+  // DELETE /admin/league-editions/:editionId — verifyPermission("leagues.delete")
   const deleteLeague = (id: number | string) => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
     return axios
-      .delete(`/admin/leagues/${id}`)
+      .delete(`/admin/league-editions/${id}`)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
@@ -139,13 +147,13 @@ export function useLeagueActions(state: StateType) {
 
   // ─── League format ────────────────────────────────────────────────────────
 
-  // GET /admin/leagues/:leagueId/format — verifyPermission("leagues.view")
+  // GET /admin/league-editions/:editionId/format returns { edition, lock }.
   const getLeagueFormat = (id: number | string) => {
     const axios = useApi();
     state.formatLoading.value = true;
 
     return axios
-      .get(`/admin/leagues/${id}/format`)
+      .get(`/admin/league-editions/${id}/format`)
       .then((res) => {
         state.formatDetail.value = res.data.data;
         return res.data.data;
@@ -160,13 +168,13 @@ export function useLeagueActions(state: StateType) {
       });
   };
 
-  // PUT /admin/leagues/:leagueId/format — verifyPermission("leagues.update")
+  // PUT /admin/league-editions/:editionId/format returns { edition, lock }.
   const updateLeagueFormat = (id: number | string, value: any) => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
     return axios
-      .put(`/admin/leagues/${id}/format`, value)
+      .put(`/admin/league-editions/${id}/format`, value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
         state.formatDetail.value = res.data.data;
@@ -186,13 +194,13 @@ export function useLeagueActions(state: StateType) {
   // Mutations resolve to `true` on success and `false` on failure, so
   // callers update the UI only when the request actually succeeded.
 
-  // GET /admin/leagues/:leagueId/teams — verifyPermission("league-teams.view")
+  // GET /admin/league-editions/:editionId/teams — verifyPermission("league-teams.view")
   const getLeagueTeams = (leagueId: number | string, params: any) => {
     const axios = useApi();
     state.leagueTeamLoading.value = true;
 
     return axios
-      .get(`/admin/leagues/${leagueId}/teams`, { params })
+      .get(`/admin/league-editions/${leagueId}/teams`, { params })
       .then((res) => {
         const data = res.data.data;
         state.leagueTeamList.value = data.items ?? data;
@@ -211,13 +219,13 @@ export function useLeagueActions(state: StateType) {
       });
   };
 
-  // GET /admin/leagues/:leagueId/eligible-teams — verifyPermission("league-teams.create")
+  // GET /admin/league-editions/:editionId/eligible-teams — verifyPermission("league-teams.create")
   const getEligibleTeams = (leagueId: number | string, params: any) => {
     const axios = useApi();
     state.eligibleLoading.value = true;
 
     return axios
-      .get(`/admin/leagues/${leagueId}/eligible-teams`, { params })
+      .get(`/admin/league-editions/${leagueId}/eligible-teams`, { params })
       .then((res) => {
         const data = res.data.data;
         state.eligibleTeamList.value = data.items ?? data;
@@ -236,13 +244,13 @@ export function useLeagueActions(state: StateType) {
       });
   };
 
-  // POST /admin/leagues/:leagueId/teams — verifyPermission("league-teams.create")
+  // POST /admin/league-editions/:editionId/teams — verifyPermission("league-teams.create")
   const addTeamToLeague = (leagueId: number | string, teamId: number) => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
     return axios
-      .post(`/admin/leagues/${leagueId}/teams`, { teamId })
+      .post(`/admin/league-editions/${leagueId}/teams`, { teamId })
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
         return true;
@@ -257,7 +265,7 @@ export function useLeagueActions(state: StateType) {
       });
   };
 
-  // DELETE /admin/leagues/:leagueId/teams/:leagueTeamId — verifyPermission("league-teams.delete")
+  // DELETE /admin/league-editions/:editionId/teams/:leagueTeamId — verifyPermission("league-teams.delete")
   const removeTeamFromLeague = (
     leagueId: number | string,
     leagueTeamId: number,
@@ -266,7 +274,7 @@ export function useLeagueActions(state: StateType) {
     handlerStore.loadingBtn = true;
 
     return axios
-      .delete(`/admin/leagues/${leagueId}/teams/${leagueTeamId}`)
+      .delete(`/admin/league-editions/${leagueId}/teams/${leagueTeamId}`)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
         return true;
@@ -292,7 +300,7 @@ export function useLeagueActions(state: StateType) {
 
     return axios
       .get(
-        `/admin/leagues/${leagueId}/teams/${leagueTeamId}/members/candidates`,
+        `/admin/league-editions/${leagueId}/teams/${leagueTeamId}/members/candidates`,
         { params: { page: 1, pageSize: 100 } },
       )
       .then((res) => res.data.data.items ?? res.data.data)
@@ -311,7 +319,7 @@ export function useLeagueActions(state: StateType) {
     const axios = useApi();
 
     return axios
-      .get(`/admin/leagues/${leagueId}/teams/${leagueTeamId}/members`, {
+      .get(`/admin/league-editions/${leagueId}/teams/${leagueTeamId}/members`, {
         params: { page: 1, pageSize: 100 },
       })
       .then((res) => res.data.data.items ?? res.data.data)
@@ -331,7 +339,7 @@ export function useLeagueActions(state: StateType) {
     const axios = useApi();
 
     return axios
-      .post(`/admin/leagues/${leagueId}/teams/${leagueTeamId}/members`, {
+      .post(`/admin/league-editions/${leagueId}/teams/${leagueTeamId}/members`, {
         teamSeasonMemberIds,
       })
       .then((res) => {
@@ -355,7 +363,7 @@ export function useLeagueActions(state: StateType) {
 
     return axios
       .delete(
-        `/admin/leagues/${leagueId}/teams/${leagueTeamId}/members/${memberId}`,
+        `/admin/league-editions/${leagueId}/teams/${leagueTeamId}/members/${memberId}`,
       )
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
