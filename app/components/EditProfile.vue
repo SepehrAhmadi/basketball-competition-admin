@@ -64,12 +64,12 @@
               size="35"
               class="tw:shadow-none! tw:flex-1 tw:bg-secondary-dark! tw:text-white!"
               @click="triggerFileInput"
-              ;
             >
               <div class="tw:text-[12px]">انتخاب تصویر</div>
             </v-btn>
             <v-btn
               size="35"
+              :disabled="!hasAvatar || loading"
               class="tw:shadow-none! tw:bg-secondary-dark! tw:text-white!"
               @click="onRemoveAvatar"
             >
@@ -80,7 +80,7 @@
           <input
             type="file"
             ref="fileInput"
-            accept="image/*"
+            accept="image/png,image/jpeg,image/webp"
             @change="handleFileSelect"
             class="tw:hidden"
           />
@@ -302,10 +302,12 @@ import defaultAvatar from "~/assets/image/default-avatar.png";
 // ======= store =======
 import { useHandlerStore } from "~/store/handler";
 import { useUserStore } from "~/store/user";
-import { useDeopdownStore } from "~/store/dropdown";
+import { useAuthStore } from "~/store/auth";
+import { useDropdownStore } from "~/store/dropdown";
 const handlerStore = useHandlerStore();
 const userStore = useUserStore();
-const dropdownStore = useDeopdownStore();
+const authStore = useAuthStore();
+const dropdownStore = useDropdownStore();
 const { loadingBtn: loading } = storeToRefs(handlerStore);
 const { currentUser } = storeToRefs(userStore);
 
@@ -417,25 +419,31 @@ const handleFileSelect = (event: any) => {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
-  if (file.type && !file.type.startsWith("image/")) {
-    handlerStore.setError("لطفا یک فایل تصویری انتخاب کنید.");
+  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+    handlerStore.setError("فرمت تصویر باید PNG، JPG یا WEBP باشد.");
+    clearFileInput();
     return;
   }
   if (file.size > 2 * 1024 * 1024) {
     handlerStore.setError("اندازه فایل نمی‌تواند بیشتر از 2 مگابایت باشد.");
+    clearFileInput();
     return;
   }
   avatarFile.value = file;
   avatarPreview.value = URL.createObjectURL(file);
   hasAvatar.value = true;
-  userStore.uploadAvatar(buildAvatarFormData()).then(() => {
+  userStore.uploadAvatar(buildAvatarFormData()).then((ok) => {
     clearFileInput();
-    userStore.getMe();
+    if (!ok) {
+      updateAvatarPreview(currentUser.value);
+    }
   });
 };
 
 const onRemoveAvatar = () => {
-  userStore.removeAvatar().then(() => {
+  if (!hasAvatar.value) return;
+  userStore.removeAvatar().then((ok) => {
+    if (!ok) return;
     clearFileInput();
     avatarPreview.value = defaultAvatar;
     hasAvatar.value = false;
@@ -457,8 +465,8 @@ const onSaveProfile = async () => {
     fullName: form.fullName,
     phone: form.phone,
     email: form.email,
-    birthDate: form.birthDate || undefined,
-    nationalId: form.nationalId || undefined,
+    birthDate: form.birthDate || null,
+    nationalId: form.nationalId.trim() || null,
     roles: form.roles,
   });
 };
@@ -472,6 +480,10 @@ const onChangePassword = () => {
     handlerStore.setError("لطفا هر سه فیلد رمز عبور را وارد کنید.");
     return;
   }
+  if (passwordForm.newPassword.length < 8) {
+    handlerStore.setError("رمز عبور جدید باید حداقل ۸ کاراکتر باشد.");
+    return;
+  }
   if (passwordForm.newPassword !== passwordForm.confirmPassword) {
     handlerStore.setError("رمز عبور جدید و تکرار آن مطابقت ندارند.");
     return;
@@ -481,8 +493,12 @@ const onChangePassword = () => {
       currentPassword: passwordForm.currentPassword,
       newPassword: passwordForm.newPassword,
     })
-    .then(() => {
+    .then((ok) => {
+      if (!ok) return;
       clearPasswordForm();
+      editProfileDrawer.value = false;
+      authStore.clearSession();
+      navigateTo("/auth");
     });
 };
 </script>

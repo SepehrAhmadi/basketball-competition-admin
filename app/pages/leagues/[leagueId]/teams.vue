@@ -22,11 +22,43 @@
         <div class="tw:flex tw:items-center tw:gap-2">
           <icon-users class="tw:text-[20px] tw:text-color-lighter" />
           <div>
-            <div class="tw:text-[15px] tw:font-medium">
-              {{ mode === "add" ? "افزودن تیم به لیگ" : "مدیریت تیم‌های لیگ" }}
+            <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+              <span class="tw:text-[15px] tw:font-medium">
+                {{
+                  editionInfo?.series?.name
+                    ? `${editionInfo.series.name} — ${mode === "add" ? "افزودن تیم" : "تیم‌های لیگ"}`
+                    : mode === "add"
+                      ? "افزودن تیم به لیگ"
+                      : "مدیریت تیم‌های لیگ"
+                }}
+              </span>
+              <v-chip
+                v-if="editionInfo?.status"
+                size="x-small"
+                variant="tonal"
+                :color="leagueStatusColor(editionInfo.status)"
+              >
+                {{ leagueStatusLabel(editionInfo.status, dropdownStore.leagueStatuses) }}
+              </v-chip>
             </div>
-            <div class="tw:text-[11px] tw:text-color-lighter">
-              {{ leagueStore.leagueTeamMeta?.total ?? 0 }} تیم ثبت‌شده
+            <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-2 tw:text-[11px] tw:text-color-lighter tw:mt-0.5">
+              <span>{{ leagueStore.leagueTeamMeta?.total ?? 0 }} تیم ثبت‌شده</span>
+              <template v-if="editionInfo?.season?.name">
+                <span>|</span>
+                <span>فصل: {{ editionInfo.season.name }}</span>
+              </template>
+              <template v-if="editionInfo?.ageCategory?.name">
+                <span>|</span>
+                <span>رده سنی: {{ editionInfo.ageCategory.name }}</span>
+              </template>
+              <template v-if="editionInfo?.rosterDeadline">
+                <span>|</span>
+                <span>مهلت ثبت ترکیب: {{ editionInfo.rosterDeadline }}</span>
+              </template>
+              <template v-if="editionInfo?.minBirthDate">
+                <span>|</span>
+                <span>حداقل تاریخ تولد: {{ editionInfo.minBirthDate }}</span>
+              </template>
             </div>
           </div>
         </div>
@@ -57,14 +89,48 @@
                 </template>
               </v-text-field>
 
-              <v-btn
-                v-if="mode === 'list' && hasPermission('league-teams.create')"
-                class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
-                @click="switchMode('add')"
+              <v-select
+                v-if="mode === 'add'"
+                v-model="selectedOrgId"
+                :items="dropdownStore.organizationsResult"
+                item-title="label"
+                item-value="value"
+                class="tw:min-w-50 tw:max-w-64"
+                variant="outlined"
+                density="compact"
+                hide-details
+                clearable
+                dir="rtl"
+                no-data-text="موردی یافت نشد"
+                @update:model-value="onOrgFilterChange"
               >
-                <icon-plus class="tw:text-[20px]" />
-                <span class="tw:mr-1!">افزودن تیم</span>
-              </v-btn>
+                <template #label>
+                  <span class="tw:text-[12px]">سازمان</span>
+                </template>
+              </v-select>
+
+              <v-tooltip
+                v-if="mode === 'list' && hasPermission('league-teams.create')"
+                location="top"
+                :disabled="!leagueStore.registerLock"
+              >
+                <template #activator="{ props }">
+                  <span v-bind="props">
+                    <v-btn
+                      class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
+                      :disabled="!!leagueStore.registerLock"
+                      @click="switchMode('add')"
+                    >
+                      <icon-plus class="tw:text-[20px]" />
+                      <span class="tw:mr-1!">افزودن تیم</span>
+                    </v-btn>
+                  </span>
+                </template>
+                <span class="tw:text-xs tw:p-2">{{
+                  leagueStore.registerLock?.message
+                }}</span>
+              </v-tooltip>
+
               <v-btn
                 v-else-if="mode === 'add'"
                 variant="outlined"
@@ -108,7 +174,7 @@
             cols="12"
             md="6"
             lg="4"
-            xl="2"
+            xl="3"
           >
             <v-card
               rounded="lg"
@@ -129,14 +195,37 @@
                 {{ item.team?.name ?? "—" }}
               </div>
               <div
-                class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]! tw:mt-1! tw:text-center"
+                class="tw:text-[12px]! tw:text-color-lighter tw:truncate tw:w-full tw:mt-0.5!"
               >
-                {{
-                  (mode === "add"
-                    ? item.activeRosterCount
-                    : item.membersCount) ?? 0
-                }}
-                عضو
+                {{ item.organization?.name ?? "—" }}
+              </div>
+              <div
+                class="tw:flex tw:items-center tw:justify-center tw:gap-1 tw:mt-1!"
+              >
+                <span class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]!">
+                  {{
+                    (mode === "add"
+                      ? item.activeRosterCount
+                      : item.membersCount) ?? 0
+                  }}
+                  عضو
+                </span>
+                <v-chip
+                  v-if="mode === 'list' && item.teamStatus === 'DELETED'"
+                  size="x-small"
+                  color="error"
+                  variant="tonal"
+                >
+                  حذف‌شده
+                </v-chip>
+                <v-chip
+                  v-else-if="mode === 'list' && item.teamStatus === 'INACTIVE'"
+                  size="x-small"
+                  color="warning"
+                  variant="tonal"
+                >
+                  غیرفعال
+                </v-chip>
               </div>
 
               <div
@@ -144,10 +233,7 @@
               >
                 <template v-if="mode === 'list'">
                   <v-btn
-                    v-if="
-                      hasPermission('league-roster.view') &&
-                      item.can?.manageRoster !== false
-                    "
+                    v-if="hasPermission('league-roster.view')"
                     size="x-small"
                     variant="outlined"
                     @click="openRoster(item)"
@@ -155,29 +241,50 @@
                     <icon-users class="tw:text-[16px]" />
                     <span class="tw:mr-1!">مدیریت تیم</span>
                   </v-btn>
+                  <v-tooltip
+                    v-if="hasPermission('league-teams.delete')"
+                    location="top"
+                    :disabled="!item.unregisterLock"
+                  >
+                    <template #activator="{ props }">
+                      <span v-bind="props">
+                        <v-btn
+                          size="x-small"
+                          variant="outlined"
+                          :disabled="!!item.unregisterLock"
+                          @click="confirmRemove(item)"
+                        >
+                          <icon-trash class="tw:text-[16px]" />
+                          <span class="tw:mr-1!">حذف از لیگ</span>
+                        </v-btn>
+                      </span>
+                    </template>
+                    <span class="tw:text-xs tw:p-2">{{
+                      item.unregisterLock?.message ?? "حذف از لیگ"
+                    }}</span>
+                  </v-tooltip>
+                </template>
+                <template v-else>
+                  <v-chip
+                    v-if="item.alreadyRegistered"
+                    size="small"
+                    color="success"
+                    variant="tonal"
+                  >
+                    ثبت‌شده در لیگ
+                  </v-chip>
                   <v-btn
-                    v-if="
-                      hasPermission('league-teams.delete') && item.can?.unregister
-                    "
+                    v-else
                     size="x-small"
                     variant="outlined"
-                    @click="confirmRemove(item)"
+                    :loading="addingTeamId === item.team.id"
+                    :disabled="addingTeamId !== null || !!leagueStore.registerLock"
+                    @click="confirmAdd(item)"
                   >
-                    <icon-trash class="tw:text-[16px]" />
-                    <span class="tw:mr-1!">حذف از لیگ</span>
+                    <icon-plus class="tw:text-[16px]" />
+                    <span class="tw:mr-1!">افزودن به لیگ</span>
                   </v-btn>
                 </template>
-                <v-btn
-                  v-else
-                  size="x-small"
-                  variant="outlined"
-                  :loading="addingTeamId === item.team.id"
-                  :disabled="addingTeamId !== null"
-                  @click="confirmAdd(item)"
-                >
-                  <icon-plus class="tw:text-[16px]" />
-                  <span class="tw:mr-1!">افزودن به لیگ</span>
-                </v-btn>
               </div>
             </v-card>
           </v-col>
@@ -205,7 +312,7 @@
             <div
               v-for="lt in leagueStore.leagueTeamList"
               :key="lt.id"
-              class="tw:flex tw:justify-between tw:items-center tw:gap-2 tw:rounded-lg!  tw:p-3! tw:shadow-none! tw:border! tw:border-gray-300! tw:dark:border-gray-600!"
+              class="tw:flex tw:justify-between tw:items-center tw:gap-2 tw:rounded-lg! tw:p-3! tw:shadow-none! tw:border! tw:border-gray-300! tw:dark:border-gray-600!"
             >
               <div class="tw:flex tw:justify-start tw:items-center tw:gap-2 tw:min-w-0">
                 <v-avatar size="50" class="tw:bg-secondary-dark! tw:p-1!">
@@ -222,23 +329,27 @@
                 </div>
               </div>
               <v-tooltip
-                v-if="hasPermission('league-teams.delete') && lt.can?.unregister !== false"
+                v-if="hasPermission('league-teams.delete')"
                 location="top"
               >
                 <template #activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon
-                    size="small"
-                    variant="text"
-                    color="error"
-                    aria-label="حذف از لیگ"
-                    @click="confirmRemove(lt)"
-                  >
-                    <icon-trash class="tw:text-[20px]" />
-                  </v-btn>
+                  <span v-bind="props">
+                    <v-btn
+                      icon
+                      size="small"
+                      variant="text"
+                      color="error"
+                      :disabled="!!lt.unregisterLock"
+                      aria-label="حذف از لیگ"
+                      @click="confirmRemove(lt)"
+                    >
+                      <icon-trash class="tw:text-[20px]" />
+                    </v-btn>
+                  </span>
                 </template>
-                <span class="tw:text-xs tw:p-2">حذف از لیگ</span>
+                <span class="tw:text-xs tw:p-2">{{
+                  lt.unregisterLock?.message ?? "حذف از لیگ"
+                }}</span>
               </v-tooltip>
             </div>
             <div
@@ -319,7 +430,7 @@
     <!-- ─── Manage Roster Dialog ── -->
     <v-dialog
       v-model="rosterOpen"
-      max-width="560"
+      max-width="640"
       scrollable
       dir="rtl"
       class="blur-dialog"
@@ -349,7 +460,55 @@
           </div>
         </v-card-title>
 
-        <v-card-text class="tw:max-h-[65vh]">
+        <v-card-text class="tw:max-h-[70vh]">
+          <v-alert
+            v-if="rosterLock"
+            type="warning"
+            variant="tonal"
+            density="compact"
+            class="tw:text-[12px]! tw:mb-3!"
+          >
+            {{ rosterLock.message }}
+          </v-alert>
+
+          <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mb-3!">
+            <v-text-field
+              v-model="rosterSearch"
+              class="tw:flex-1 tw:min-w-44"
+              variant="outlined"
+              density="compact"
+              hide-details
+              dir="rtl"
+              @update:model-value="onRosterSearchChange"
+            >
+              <template #label>
+                <span class="tw:text-[12px]">جستجوی نام یا موبایل</span>
+              </template>
+              <template #prepend-inner>
+                <icon-magnify class="tw:text-[18px] tw:text-color-lighter" />
+              </template>
+            </v-text-field>
+
+            <v-select
+              v-model="rosterRole"
+              :items="dropdownStore.teamMemberRoles"
+              item-title="label"
+              item-value="value"
+              class="tw:w-36"
+              variant="outlined"
+              density="compact"
+              hide-details
+              clearable
+              dir="rtl"
+              no-data-text="موردی یافت نشد"
+              @update:model-value="onRosterFilterChange"
+            >
+              <template #label>
+                <span class="tw:text-[12px]">نقش</span>
+              </template>
+            </v-select>
+          </div>
+
           <div
             v-if="leagueStore.rosterLoading"
             class="tw:flex tw:justify-center tw:py-12"
@@ -389,12 +548,15 @@
                   {{ person.fullName }}
                 </div>
                 <div
+                  class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-2 tw:text-[11px] tw:text-color-lighter tw:mt-0.5"
+                >
+                  <span v-if="person.phone">{{ person.phone }}</span>
+                  <span v-if="person.birthDate">تولد: {{ person.birthDate }}</span>
+                </div>
+                <div
                   class="tw:flex tw:flex-wrap tw:items-center tw:gap-1! tw:mt-1!"
                 >
-                  <v-chip
-                    size="x-small"
-                    variant="tonal"
-                  >
+                  <v-chip size="x-small" variant="tonal">
                     {{
                       person.isHeadCoach
                         ? "سرمربی"
@@ -415,30 +577,43 @@
 
               <v-tooltip location="top">
                 <template #activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    icon
-                    size="small"
-                    variant="text"
-                    :color="person.selected ? 'success' : 'default'"
-                    :loading="busyId === person.teamSeasonMemberId"
-                    :disabled="isLocked(person) || busyId !== null"
-                    :aria-label="
-                      person.selected ? 'حذف از ترکیب' : 'افزودن به ترکیب'
-                    "
-                    @click="toggle(person)"
-                  >
-                    <icon-check
-                      v-if="person.selected"
-                      class="tw:text-[20px]"
-                    />
-                    <icon-plus v-else class="tw:text-[20px]" />
-                  </v-btn>
+                  <span v-bind="props">
+                    <v-btn
+                      icon
+                      size="small"
+                      variant="text"
+                      :color="person.selected ? 'success' : 'default'"
+                      :loading="busyId === person.teamSeasonMemberId"
+                      :disabled="isLocked(person) || busyId !== null"
+                      :aria-label="
+                        person.selected ? 'حذف از ترکیب' : 'افزودن به ترکیب'
+                      "
+                      @click="toggle(person)"
+                    >
+                      <icon-check
+                        v-if="person.selected"
+                        class="tw:text-[20px]"
+                      />
+                      <icon-plus v-else class="tw:text-[20px]" />
+                    </v-btn>
+                  </span>
                 </template>
                 <span class="tw:text-xs tw:p-2">
-                  {{ person.selected ? "حذف از ترکیب" : "افزودن به ترکیب" }}
+                  {{
+                    rosterLock?.message ??
+                    (person.selected ? "حذف از ترکیب" : "افزودن به ترکیب")
+                  }}
                 </span>
               </v-tooltip>
+            </div>
+
+            <div v-if="rosterTotal > rosterPageSize" class="tw:mt-2!">
+              <Pagination
+                v-model:page="rosterPage"
+                v-model:items-per-page="rosterPageSize"
+                :items-length="rosterTotal"
+                @update-options="onRosterOptionsChange"
+              />
             </div>
           </div>
         </v-card-text>
@@ -450,15 +625,18 @@
 <script setup lang="ts">
 import { useLeagueStore } from "~/store/league";
 import { useHandlerStore } from "~/store/handler";
+import { useDropdownStore } from "~/store/dropdown";
+import { leagueStatusColor, leagueStatusLabel } from "~/utils/league/status";
 import defaultTeamLogo from "~/assets/image/icon/team.png";
 
 const leagueStore = useLeagueStore();
 const handlerStore = useHandlerStore();
+const dropdownStore = useDropdownStore();
 const { hasPermission } = usePermission();
 
-// leagueId comes from the route only — it is never editable.
 const route = useRoute();
 const leagueId = computed(() => String(route.params.leagueId));
+const editionInfo = ref<any>(null);
 
 const { setPageTitle } = usePageTitle();
 watchEffect(() => {
@@ -467,12 +645,13 @@ watchEffect(() => {
 
 const mode = ref<"list" | "add">("list");
 const query = ref<string>("");
+const selectedOrgId = ref<number | null>(null);
 const page = ref<number>(1);
 const pageSize = ref<number>(8);
 
 const items = computed(() =>
   mode.value === "add"
-    ? leagueStore.eligibleTeamList.filter((t: any) => !t.alreadyRegistered)
+    ? leagueStore.eligibleTeamList
     : leagueStore.leagueTeamList,
 );
 const totalItems = computed(() =>
@@ -487,7 +666,6 @@ const isLoading = computed(() =>
 );
 
 // ─── Data loading ──
-// Key of the most recent fetch — drops duplicate "update:options" echoes.
 let lastLoadedKey = `${page.value}:${pageSize.value}`;
 
 const loadLeagueTeams = () => {
@@ -505,10 +683,10 @@ const loadEligible = () => {
     pageSize: pageSize.value,
   };
   if (query.value) params.search = query.value;
+  if (selectedOrgId.value) params.organizationId = selectedOrgId.value;
   return leagueStore.getEligibleTeams(leagueId.value, params);
 };
 
-// Sidebar always shows every league team, unaffected by search/pagination.
 const loadSidebar = () =>
   leagueStore.getLeagueTeams(leagueId.value, { page: 1, pageSize: 100 });
 
@@ -534,11 +712,21 @@ const onSearchChange = () => {
   }, 300);
 };
 
+const onOrgFilterChange = () => {
+  page.value = 1;
+  loadMain();
+};
+
 const switchMode = (next: "list" | "add") => {
+  if (next === "add" && leagueStore.registerLock) return;
   mode.value = next;
   query.value = "";
+  selectedOrgId.value = null;
   page.value = 1;
   if (next === "add") {
+    if (dropdownStore.organizationsResult.length === 0) {
+      dropdownStore.getOrganizationDropdown();
+    }
     loadSidebar();
   }
   loadMain();
@@ -557,6 +745,7 @@ const confirmAdd = (item: any) => {
 };
 
 const confirmRemove = (item: any) => {
+  if (item.unregisterLock) return;
   confirmType.value = "remove";
   confirmTarget.value = item;
   confirmOpen.value = true;
@@ -585,11 +774,9 @@ const onConfirm = async () => {
     if (!ok) return;
     confirmOpen.value = false;
     if (mode.value === "add") {
-      // Refresh both the sidebar and the eligible list in add mode.
       loadSidebar();
       loadEligible();
     } else {
-      // Step back a page if the removed card was the last one on it.
       if (leagueStore.leagueTeamList.length === 1 && page.value > 1) page.value--;
       loadMain();
     }
@@ -600,38 +787,39 @@ const onConfirm = async () => {
 // ─── Roster dialog ──
 const rosterOpen = ref<boolean>(false);
 const rosterTarget = ref<any>(null);
+const rosterLock = ref<any>(null);
+const rosterSearch = ref<string>("");
+const rosterRole = ref<string | null>(null);
+const rosterPage = ref<number>(1);
+const rosterPageSize = ref<number>(20);
+const rosterTotal = ref<number>(0);
 
 const people = ref<any[]>([]);
-// teamSeasonMemberId → league member id (required by DELETE .../members/:memberId)
-const memberIdMap = ref<Record<number, number>>({});
 const busyId = ref<number | null>(null);
 
-// Only the direction of the toggle (add / remove) needs its own permission.
 const isLocked = (person: any): boolean => {
-  if (rosterTarget.value?.can?.manageRoster === false) return true;
+  if (rosterLock.value) return true;
   if (person.selected) return !hasPermission("league-roster.delete");
   return !person.eligible || !hasPermission("league-roster.create");
-};
-
-const loadMembers = async () => {
-  const members = await leagueStore.getLeagueMembers(
-    leagueId.value,
-    rosterTarget.value.id,
-  );
-  memberIdMap.value = Object.fromEntries(
-    members.map((m: any) => [m.teamSeasonMemberId, m.id]),
-  );
 };
 
 const loadRoster = async () => {
   if (!rosterTarget.value) return;
   leagueStore.rosterLoading = true;
   try {
-    const [candidates] = await Promise.all([
-      leagueStore.getRosterCandidates(leagueId.value, rosterTarget.value.id),
-      loadMembers(),
-    ]);
-    people.value = candidates;
+    const res = await leagueStore.getRosterCandidates(
+      leagueId.value,
+      rosterTarget.value.id,
+      {
+        page: rosterPage.value,
+        pageSize: rosterPageSize.value,
+        ...(rosterRole.value ? { role: rosterRole.value } : {}),
+        ...(rosterSearch.value ? { search: rosterSearch.value } : {}),
+      },
+    );
+    people.value = res.items;
+    rosterTotal.value = res.total;
+    rosterLock.value = res.rosterLock;
   } catch {
     people.value = [];
   } finally {
@@ -639,13 +827,34 @@ const loadRoster = async () => {
   }
 };
 
+let rosterSearchTimeout: ReturnType<typeof setTimeout> | null = null;
+const onRosterSearchChange = () => {
+  if (rosterSearchTimeout) clearTimeout(rosterSearchTimeout);
+  rosterSearchTimeout = setTimeout(() => {
+    rosterPage.value = 1;
+    loadRoster();
+  }, 300);
+};
+
+const onRosterFilterChange = () => {
+  rosterPage.value = 1;
+  loadRoster();
+};
+
+const onRosterOptionsChange = (options: { page: number; itemsPerPage: number }) => {
+  rosterPage.value = options.page;
+  rosterPageSize.value = options.itemsPerPage;
+  loadRoster();
+};
+
 const toggle = async (person: any) => {
+  if (rosterLock.value) return;
   const tsmId = person.teamSeasonMemberId;
   busyId.value = tsmId;
   try {
     if (person.selected) {
-      const memberId = memberIdMap.value[tsmId];
-      if (memberId === undefined) return;
+      const memberId = person.leagueTeamMemberId;
+      if (!memberId) return;
       const ok = await leagueStore.removeRosterMember(
         leagueId.value,
         rosterTarget.value.id,
@@ -653,17 +862,23 @@ const toggle = async (person: any) => {
       );
       if (!ok) return;
       person.selected = false;
-      delete memberIdMap.value[tsmId];
+      person.leagueTeamMemberId = null;
     } else {
-      const ok = await leagueStore.addRosterMembers(
+      const created = await leagueStore.addRosterMembers(
         leagueId.value,
         rosterTarget.value.id,
         [tsmId],
       );
-      if (!ok) return;
+      if (!created) return;
       person.selected = true;
-      // The new league member id is only known server-side — refresh the map.
-      await loadMembers().catch(() => {});
+      const matched = Array.isArray(created)
+        ? created.find((m: any) => m.teamSeasonMemberId === tsmId)
+        : null;
+      if (matched?.id) {
+        person.leagueTeamMemberId = matched.id;
+      } else {
+        await loadRoster();
+      }
     }
     loadLeagueTeams();
   } finally {
@@ -673,12 +888,28 @@ const toggle = async (person: any) => {
 
 const openRoster = (item: any) => {
   rosterTarget.value = item;
+  rosterLock.value = null;
+  rosterSearch.value = "";
+  rosterRole.value = null;
+  rosterPage.value = 1;
   people.value = [];
   rosterOpen.value = true;
+  if (dropdownStore.teamMemberRoles.length === 0) {
+    dropdownStore.getTeamMemberRoles();
+  }
   loadRoster();
 };
 
 onMounted(() => {
-  if (hasPermission("league-teams.view")) loadMain();
+  if (!hasPermission("league-teams.view")) return;
+  loadMain();
+  if (dropdownStore.leagueStatuses.length === 0) {
+    dropdownStore.getLeagueStatuses();
+  }
+  if (hasPermission("leagues.view")) {
+    leagueStore.getLeagueById(leagueId.value, { silent: true }).then((detail) => {
+      editionInfo.value = detail;
+    });
+  }
 });
 </script>

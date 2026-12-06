@@ -18,6 +18,7 @@ export function useLeagueState() {
   // League teams (registered) + eligible teams (add mode)
   const leagueTeamList = ref<any[]>([]);
   const leagueTeamMeta = ref<ListMeta | null>(null);
+  const registerLock = ref<any>(null);
   const eligibleTeamList = ref<any[]>([]);
   const eligibleTeamMeta = ref<ListMeta | null>(null);
   const leagueTeamLoading = ref<boolean>(false);
@@ -33,6 +34,7 @@ export function useLeagueState() {
     formatLoading,
     leagueTeamList,
     leagueTeamMeta,
+    registerLock,
     eligibleTeamList,
     eligibleTeamMeta,
     leagueTeamLoading,

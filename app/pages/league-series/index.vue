@@ -39,13 +39,13 @@
                     :src="logoPreview"
                     alt="لوگوی لیگ"
                     class="tw:object-cover tw:w-full tw:h-full"
-                    :class="logo ? '' : 'tw:p-3.5!'"
+                    :class="hasLogo ? '' : 'tw:p-3.5!'"
                   />
                 </div>
                 <div>
                   <div class="tw:flex tw:flex-col tw:gap-1 tw:mb-2">
                     <div class="tw:text-gray-600 tw:dark:text-gray-400 tw:text-[11px]">
-                      تصویر را در ابعاد مربعی انتخاب کنید
+                      تصویر را در ابعاد مربعی انتخاب کنید (حداکثر ۲ مگابایت)
                     </div>
                     <div class="tw:text-gray-600 tw:dark:text-gray-400 tw:text-[11px]">
                       فرمت عکس باید PNG یا JPG باشد
@@ -54,7 +54,7 @@
                   <input
                     ref="fileInputRef"
                     type="file"
-                    accept="image/png,image/jpeg,image/jpg"
+                    accept="image/png,image/jpeg"
                     class="tw:hidden"
                     aria-label="انتخاب لوگوی لیگ"
                     @change="handleLogoChange"
@@ -99,12 +99,12 @@
               </v-text-field>
               <v-select
                 v-model="form.ageCategoryId"
-                :items="ageCategoryStore.ageCategoryList"
-                item-title="name"
-                item-value="id"
+                :items="dropdownStore.ageCategoriesResult"
+                item-title="label"
+                item-value="value"
                 variant="outlined"
                 density="compact"
-                hide-details
+                :hide-details="!editingSeries"
                 dir="rtl"
                 class="tw:mt-4!"
                 :disabled="!!editingSeries"
@@ -157,7 +157,7 @@
           <v-card-text>
             <v-row align="center">
               <v-col cols="12" sm="2"><BackBtn class="tw:w-full" /></v-col>
-              <v-col cols="12" sm="6">
+              <v-col cols="12" sm="4">
                 <v-text-field
                   v-model="query"
                   variant="outlined"
@@ -176,12 +176,12 @@
                   /></template>
                 </v-text-field>
               </v-col>
-              <v-col cols="12" sm="6" lg="4">
+              <v-col cols="12" sm="3">
                 <v-select
                   v-model="ageCategoryFilter"
-                  :items="ageCategoryStore.ageCategoryList"
-                  item-title="name"
-                  item-value="id"
+                  :items="dropdownStore.ageCategoriesResult"
+                  item-title="label"
+                  item-value="value"
                   variant="outlined"
                   density="compact"
                   hide-details
@@ -191,6 +191,24 @@
                 >
                   <template #label
                     ><span class="tw:text-[12px]">رده سنی</span></template
+                  >
+                </v-select>
+              </v-col>
+              <v-col cols="12" sm="3">
+                <v-select
+                  v-model="statusFilter"
+                  :items="dropdownStore.leagueSeriesStatuses"
+                  item-title="label"
+                  item-value="value"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  clearable
+                  dir="rtl"
+                  @update:model-value="onFilterChange"
+                >
+                  <template #label
+                    ><span class="tw:text-[12px]">وضعیت</span></template
                   >
                 </v-select>
               </v-col>
@@ -237,9 +255,19 @@
                   />
                   <icon-cup v-else class="tw:text-[25px] tw:text-color-lighter" />
                 </v-avatar>
-                <div class="tw:min-w-0">
-                  <div class="tw:text-[15px]! tw:font-bold! tw:truncate">
-                    {{ item.name }}
+                <div class="tw:min-w-0 tw:flex-1">
+                  <div class="tw:flex tw:items-center tw:justify-between tw:gap-2">
+                    <div class="tw:text-[15px]! tw:font-bold! tw:truncate">
+                      {{ item.name }}
+                    </div>
+                    <v-chip
+                      size="x-small"
+                      variant="tonal"
+                      :color="item.status === 'ACTIVE' ? 'success' : 'default'"
+                      class="tw:shrink-0"
+                    >
+                      {{ seriesStatusLabel(item.status) }}
+                    </v-chip>
                   </div>
                   <div
                     class="tw:flex tw:flex-wrap tw:gap-x-2 tw:mt-1! tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]!"
@@ -250,11 +278,17 @@
                   </div>
                 </div>
               </div>
+              <div v-if="item.statusLock" class="tw:mt-2!">
+                <AdvisoryChip :advisory="item.statusLock" />
+              </div>
               <div class="tw:flex tw:justify-end tw:mt-4!">
                 <div
                   class="tw:inline-flex tw:items-stretch tw:overflow-hidden tw:rounded-lg tw:border tw:border-gray-300 tw:dark:border-gray-600"
                 >
-                  <v-tooltip location="top">
+                  <v-tooltip
+                    v-if="hasPermission('leagues.view')"
+                    location="top"
+                  >
                     <template #activator="{ props }">
                       <v-btn
                         v-bind="props"
@@ -268,6 +302,36 @@
                       </v-btn>
                     </template>
                     <span class="tw:text-xs tw:p-2">دوره‌ها</span>
+                  </v-tooltip>
+                  <v-tooltip
+                    v-if="hasPermission('league-series.update')"
+                    location="top"
+                  >
+                    <template #activator="{ props }">
+                      <span v-bind="props">
+                        <v-btn
+                          size="small"
+                          variant="text"
+                          rounded="0"
+                          class="tw:min-w-2!"
+                          :loading="busyStatusId === item.id"
+                          :disabled="
+                            busyStatusId === item.id ||
+                            (item.status === 'ACTIVE' && !!item.statusLock)
+                          "
+                          @click="toggleSeriesStatus(item)"
+                        >
+                          <icon-exchange class="tw:text-[16px]" />
+                        </v-btn>
+                      </span>
+                    </template>
+                    <span class="tw:text-xs tw:p-2">{{
+                      item.status === "ACTIVE" && item.statusLock
+                        ? item.statusLock.message
+                        : item.status === "ACTIVE"
+                          ? "غیرفعال‌سازی لیگ"
+                          : "فعال‌سازی لیگ"
+                    }}</span>
                   </v-tooltip>
                   <v-tooltip
                     v-if="hasPermission('league-series.update')"
@@ -373,7 +437,7 @@
 </template>
 
 <script setup lang="ts">
-import { useAgeCategoryStore } from "~/store/ageCategory";
+import { useDropdownStore } from "~/store/dropdown";
 import { useHandlerStore } from "~/store/handler";
 import { useLeagueSeriesStore } from "~/store/leagueSeries";
 import defaultLeagueLogo from "~/assets/image/league.png";
@@ -383,12 +447,18 @@ const { setPageTitle } = usePageTitle();
 watchEffect(() => setPageTitle("مدیریت لیگ‌ها"));
 
 const leagueSeriesStore = useLeagueSeriesStore();
-const ageCategoryStore = useAgeCategoryStore();
+const dropdownStore = useDropdownStore();
 const handlerStore = useHandlerStore();
 const page = ref(1);
 const pageSize = ref(8);
 const query = ref("");
 const ageCategoryFilter = ref<number | null>(null);
+const statusFilter = ref<string | null>(null);
+const busyStatusId = ref<number | null>(null);
+
+const seriesStatusLabel = (status: string) =>
+  dropdownStore.leagueSeriesStatuses.find((s) => s.value === status)?.label ??
+  (status === "ACTIVE" ? "فعال" : "غیرفعال");
 const totalItems = computed(() => leagueSeriesStore.seriesListMeta?.total ?? 0);
 const editingSeries = ref<any>(null);
 const formRef = ref<any>(null);
@@ -419,6 +489,7 @@ const loadSeries = () => {
   };
   if (query.value) params.search = query.value;
   if (ageCategoryFilter.value) params.ageCategoryId = ageCategoryFilter.value;
+  if (statusFilter.value) params.status = statusFilter.value;
   lastLoadedKey = JSON.stringify({ ...params });
   return leagueSeriesStore.getLeagueSeries(params);
 };
@@ -447,6 +518,7 @@ const onPaginationUpdate = (options: {
     pageSize: pageSize.value,
     search: query.value || undefined,
     ageCategoryId: ageCategoryFilter.value || undefined,
+    status: statusFilter.value || undefined,
   });
   if (key === lastLoadedKey) return;
   loadSeries();
@@ -460,6 +532,16 @@ const handleLogoChange = (event: Event) => {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
+  if (!["image/png", "image/jpeg"].includes(file.type)) {
+    handlerStore.setError("فرمت تصویر باید PNG یا JPG باشد.");
+    input.value = "";
+    return;
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    handlerStore.setError("حجم تصویر نباید بیشتر از ۲ مگابایت باشد.");
+    input.value = "";
+    return;
+  }
   logo.value = file;
   logoPreview.value = URL.createObjectURL(file);
   removeLogoFlag.value = false;
@@ -499,8 +581,27 @@ const buildFormData = (withCategory: boolean) => {
     formData.append("ageCategoryId", String(form.ageCategoryId));
   }
   if (logo.value) formData.append("logo", logo.value);
-  formData.append("removeLogo", String(removeLogoFlag.value));
+  if (!withCategory) {
+    formData.append("removeLogo", String(removeLogoFlag.value));
+  }
   return formData;
+};
+
+const toggleSeriesStatus = async (series: any) => {
+  const nextStatus = series.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
+  if (nextStatus === "INACTIVE" && series.statusLock) return;
+  busyStatusId.value = series.id;
+  try {
+    const updated = await leagueSeriesStore.updateLeagueSeriesStatus(
+      series.id,
+      nextStatus,
+    );
+    if (updated) {
+      loadSeries();
+    }
+  } finally {
+    busyStatusId.value = null;
+  }
 };
 
 const onFormSubmit = () => {
@@ -549,8 +650,11 @@ const onDeleteConfirm = () => {
 onMounted(() => {
   if (!hasPermission("league-series.view")) return;
   loadSeries();
-  if (ageCategoryStore.ageCategoryList.length === 0) {
-    ageCategoryStore.getAgeCategories({ page: 1, pageSize: 100 });
+  if (dropdownStore.ageCategoriesResult.length === 0) {
+    dropdownStore.getAgeCategoriesDropdown();
+  }
+  if (dropdownStore.leagueSeriesStatuses.length === 0) {
+    dropdownStore.getLeagueSeriesStatuses();
   }
 });
 </script>

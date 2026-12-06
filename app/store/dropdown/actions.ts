@@ -4,288 +4,244 @@ import { useHandlerStore } from "../handler";
 
 type StateType = ReturnType<typeof useDropdownState>;
 
+type PaginatedDropdownParams = {
+  search?: string;
+  page?: number;
+  pageSize?: number;
+  role?: string;
+};
+
 export function useDropdownActions(state: StateType) {
   const handlerStore = useHandlerStore();
 
-  const getUnits = () => {
-    const axios = useApi();
-    handlerStore.loading = true;
-
-    return axios
-      .get("/dropdown/units")
-      .then((res) => {
-        state.unitsResult.value = res.data.data.units;
-      })
-      .catch((err) => {
-        console.log(err);
-
-        const message =
-          err.response?.data?.message || "خطایی در  سرور رخ داده است";
-        handlerStore.setError(message);
-      })
-      .finally(() => {
-handlerStore.loading = false
-      });
-  };
-
-  const getPackagings = () => {
-    const axios = useApi();
-    handlerStore.loading = true;
-
-    return axios
-      .get("/dropdown/packagings")
-      .then((res) => {
-        state.packagingsResult.value = res.data.data.packagings;
-      })
-      .catch((err) => {
-        console.log(err);
-
-        const message =
-          err.response?.data?.message || "خطایی در  سرور رخ داده است";
-        handlerStore.setError(message);
-      })
-      .finally(() => {
-handlerStore.loading = false
-      });
-  };
-
-  const getCompanies = () => {
-    const axios = useApi();
-    handlerStore.loading = true;
-
-    return axios
-      .get("/dropdown/companies")
-      .then((res) => {
-        state.companiesResult.value = res.data.data.companies;
-      })
-      .catch((err) => {
-        console.log(err);
-
-        const message =
-          err.response?.data?.message || "خطایی در  سرور رخ داده است";
-        handlerStore.setError(message);
-      })
-      .finally(() => {
-handlerStore.loading = false
-      });
-  };
-
-  const getBrands = () => {
-    const axios = useApi();
-    handlerStore.loading = true;
-
-    return axios
-      .get("/dropdown/brands")
-      .then((res) => {
-        state.brandsResult.value = res.data.data.brands;
-      })
-      .catch((err) => {
-        console.log(err);
-
-        const message =
-          err.response?.data?.message || "خطایی در  سرور رخ داده است";
-        handlerStore.setError(message);
-      })
-      .finally(() => {
-handlerStore.loading = false
-      });
-  };
-
-  const getCategories = () => {
-    const axios = useApi();
-    handlerStore.loading = true;
-
-    return axios
-      .get("/dropdown/categories")
-      .then((res) => {
-        state.categoriesResult.value = res.data.data.categories;
-      })
-      .catch((err) => {
-        console.log(err);
-
-        const message =
-          err.response?.data?.message || "خطایی در  سرور رخ داده است";
-        handlerStore.setError(message);
-      })
-      .finally(() => {
-handlerStore.loading = false
-      });
-  };
-
-  const getProducts = () => {
-    const axios = useApi();
-    handlerStore.loading = true;
-
-    return axios
-      .get("/dropdown/products")
-      .then((res) => {
-        state.productsResult.value = res.data.data.products;
-      })
-      .catch((err) => {
-        console.log(err);
-
-        const message =
-          err.response?.data?.message || "خطایی در  سرور رخ داده است";
-        handlerStore.setError(message);
-      })
-      .finally(() => {
-handlerStore.loading = false
-      });
-  };
-
-  const getCompanyType = () => {
-    const axios = useApi();
-    handlerStore.loading = true;
-
-    return axios
-      .get("/dropdown/companyType")
-      .then((res) => {
-        state.companyTypeResult.value = res.data.data.companyType;
-      })
-      .catch((err) => {
-        console.log(err);
-
-        const message =
-          err.response?.data?.message || "خطایی در  سرور رخ داده است";
-        handlerStore.setError(message);
-      })
-      .finally(() => {
-handlerStore.loading = false
-      });
-  };
-
-  const getPaymentStatus = () => {
-    const axios = useApi();
-    handlerStore.loading = true;
-
-    return axios
-      .get("/dropdown/paymentStatus")
-      .then((res) => {
-        state.paymentStatusResult.value = res.data.data.paymentStatus;
-      })
-      .catch((err) => {
-        console.log(err);
-
-        const message =
-          err.response?.data?.message || "خطایی در  سرور رخ داده است";
-        handlerStore.setError(message);
-      })
-      .finally(() => {
-handlerStore.loading = false
-      });
-  };
-
   const getRoles = () => {
     const axios = useApi();
-    handlerStore.loading = true;
 
     return axios
       .get("/dropdown/roles")
       .then((res) => {
-        // Domain roles only — ADMIN / SUPER_ADMIN live in `adminLevel`.
-        const allowed = ["COACH", "PLAYER", "REFEREE"];
         const list = res.data.data.roles ?? res.data.data ?? [];
-        state.roles.value = Array.isArray(list)
-          ? list.filter((r: any) => allowed.includes(r?.value ?? r))
-          : [];
+        state.roles.value = Array.isArray(list) ? list : [];
       })
       .catch((err) => {
         console.log(err);
-        const message = err.response?.data?.message || "خطای سرور";
-        handlerStore.setError(message);
-      })
-      .finally(() => {
-handlerStore.loading = false
+        handlerStore.setError(err.response?.data?.message || "خطای سرور");
       });
   };
 
-  const getDropdownUsers = (role?: string) => {
+  const getUserStatuses = () => {
     const axios = useApi();
 
     return axios
-      .get("/dropdowns/users", { params: role ? { role } : {} })
+      .get("/dropdowns/user-statuses")
       .then((res) => {
-        const list = res.data.data.items ?? res.data.data.users ?? res.data.data ?? [];
+        const list = res.data.data.items ?? [];
+        state.userStatuses.value = Array.isArray(list) ? list : [];
+      })
+      .catch((err) => {
+        console.log(err);
+        handlerStore.setError(err.response?.data?.message || "خطای سرور");
+      });
+  };
+
+  const getSeasonStatuses = () => {
+    const axios = useApi();
+
+    return axios
+      .get("/dropdowns/season-statuses")
+      .then((res) => {
+        const list = res.data.data.items ?? [];
+        state.seasonStatuses.value = Array.isArray(list) ? list : [];
+      })
+      .catch((err) => {
+        console.log(err);
+        handlerStore.setError(err.response?.data?.message || "خطای سرور");
+      });
+  };
+
+  const getLeagueSeriesStatuses = () => {
+    const axios = useApi();
+
+    return axios
+      .get("/dropdowns/league-series-statuses")
+      .then((res) => {
+        const list = res.data.data.items ?? [];
+        state.leagueSeriesStatuses.value = Array.isArray(list) ? list : [];
+      })
+      .catch((err) => {
+        console.log(err);
+        handlerStore.setError(err.response?.data?.message || "خطای سرور");
+      });
+  };
+
+  const getLeagueStatuses = () => {
+    const axios = useApi();
+
+    return axios
+      .get("/dropdown/league-statuses")
+      .then((res) => {
+        const list = res.data.data.statuses ?? [];
+        state.leagueStatuses.value = Array.isArray(list) ? list : [];
+      })
+      .catch((err) => {
+        console.log(err);
+        handlerStore.setError(
+          err.response?.data?.message || "خطا در دریافت وضعیت‌های لیگ",
+        );
+      });
+  };
+
+  const getTeamMemberRoles = () => {
+    const axios = useApi();
+
+    return axios
+      .get("/dropdowns/team-member-roles")
+      .then((res) => {
+        const list = res.data.data.items ?? [];
+        state.teamMemberRoles.value = Array.isArray(list) ? list : [];
+      })
+      .catch((err) => {
+        console.log(err);
+        handlerStore.setError(err.response?.data?.message || "خطای سرور");
+      });
+  };
+
+  const getDropdownUsers = (
+    params?: string | PaginatedDropdownParams,
+  ) => {
+    const axios = useApi();
+    const query: Record<string, any> =
+      typeof params === "string"
+        ? { role: params, page: 1, pageSize: 100 }
+        : { page: 1, pageSize: 100, ...(params ?? {}) };
+
+    return axios
+      .get("/dropdowns/users", { params: query })
+      .then((res) => {
+        const list = res.data.data.items ?? [];
         state.usersResult.value = Array.isArray(list) ? list : [];
       })
       .catch((err) => {
         console.log(err);
-        const message = err.response?.data?.message || "خطای سرور";
-        handlerStore.setError(message);
-      })
+        handlerStore.setError(err.response?.data?.message || "خطای سرور");
+      });
   };
 
-  // Static options — no global loading flag so it doesn't compete with
-  // the page's own list spinner on mount.
-  const getSeasons = () => {
+  // Dedicated role-filtered user list for team roster so it never pollutes
+  // the unfiltered manager dropdown on the organizations page.
+  let latestRosterUsersRequest = 0;
+  const getRosterUsersDropdown = (
+    role?: string,
+    params?: { search?: string; page?: number; pageSize?: number },
+  ) => {
+    const axios = useApi();
+    const requestId = ++latestRosterUsersRequest;
+    const query: Record<string, any> = {
+      page: 1,
+      pageSize: 100,
+      ...(params ?? {}),
+      ...(role ? { role } : {}),
+    };
+
+    return axios
+      .get("/dropdowns/users", { params: query })
+      .then((res) => {
+        if (requestId !== latestRosterUsersRequest) return;
+        const list = res.data.data.items ?? [];
+        state.rosterUsersResult.value = Array.isArray(list) ? list : [];
+      })
+      .catch((err) => {
+        console.log(err);
+        if (requestId !== latestRosterUsersRequest) return;
+        handlerStore.setError(err.response?.data?.message || "خطای سرور");
+      });
+  };
+
+  const getSeasons = (params?: PaginatedDropdownParams) => {
     const axios = useApi();
 
     return axios
-      .get("/dropdowns/seasons")
+      .get("/dropdowns/seasons", {
+        params: { page: 1, pageSize: 100, ...(params ?? {}) },
+      })
       .then((res) => {
-        const list = res.data.data.items ?? res.data.data ?? [];
+        const list = res.data.data.items ?? [];
         state.seasonsResult.value = Array.isArray(list) ? list : [];
       })
       .catch((err) => {
         console.log(err);
-        const message = err.response?.data?.message || "خطای سرور";
-        handlerStore.setError(message);
+        handlerStore.setError(err.response?.data?.message || "خطای سرور");
       });
   };
 
-  // Static filter options — no global loading flag so it doesn't compete
-  // with the page's own list spinner on mount.
-  const getOrganizationStatuses = () => {
+  const getAgeCategoriesDropdown = (params?: PaginatedDropdownParams) => {
     const axios = useApi();
 
     return axios
-      .get("/dropdowns/organization-statuses")
+      .get("/dropdowns/age-categories", {
+        params: { page: 1, pageSize: 100, ...(params ?? {}) },
+      })
       .then((res) => {
-        const list = res.data.data.items ?? res.data.data ?? [];
-        state.organizationStatuses.value = Array.isArray(list) ? list : [];
+        const list = res.data.data.items ?? [];
+        state.ageCategoriesResult.value = Array.isArray(list) ? list : [];
       })
       .catch((err) => {
         console.log(err);
-        const message = err.response?.data?.message || "خطای سرور";
-        handlerStore.setError(message);
+        handlerStore.setError(err.response?.data?.message || "خطای سرور");
       });
   };
 
-  // Organizations for the teams page toolbar — fetched without any
-  // page/pageSize params, no global loading flag (same as other static
-  // dropdowns) so it doesn't compete with the page's own list spinner.
-  const getOrganizationDropdown = () => {
+  const getOrganizationStatuses = (includeAll = false) => {
     const axios = useApi();
 
     return axios
-      .get("/dropdowns/organizations")
+      .get("/dropdowns/organization-statuses", {
+        params: includeAll ? { includeAll: "true" } : {},
+      })
       .then((res) => {
-        const list = res.data.data.items ?? res.data.data ?? [];
+        const list = res.data.data.items ?? [];
+        if (includeAll) {
+          state.organizationFilterStatuses.value = Array.isArray(list) ? list : [];
+        } else {
+          state.organizationStatuses.value = Array.isArray(list) ? list : [];
+        }
+      })
+      .catch((err) => {
+        console.log(err);
+        handlerStore.setError(err.response?.data?.message || "خطای سرور");
+      });
+  };
+
+  const getOrganizationDropdown = (params?: PaginatedDropdownParams) => {
+    const axios = useApi();
+
+    return axios
+      .get("/dropdowns/organizations", {
+        params: { page: 1, pageSize: 100, ...(params ?? {}) },
+      })
+      .then((res) => {
+        const list = res.data.data.items ?? [];
         state.organizationsResult.value = Array.isArray(list) ? list : [];
       })
       .catch((err) => {
         console.log(err);
-        const message = err.response?.data?.message || "خطای سرور";
-        handlerStore.setError(message);
+        handlerStore.setError(err.response?.data?.message || "خطای سرور");
       });
   };
 
-  // League editions for the competition page selector (admin only, all statuses).
-  // Server-side search, no global loading flag.
   const getLeagueDropdown = (params?: any) => {
     const axios = useApi();
 
     return axios
       .get("/dropdowns/admin/league-editions", { params })
       .then((res) => {
-        const list = res.data.data.items ?? res.data.data ?? [];
+        const list = res.data.data.items ?? [];
         state.leaguesResult.value = Array.isArray(list) ? list : [];
       })
       .catch((err) => {
         console.log(err);
         state.leaguesResult.value = [];
-        const message = err.response?.data?.message || "خطای سرور";
-        handlerStore.setError(message);
+        handlerStore.setError(err.response?.data?.message || "خطای سرور");
       });
   };
 
@@ -305,24 +261,27 @@ handlerStore.loading = false
       });
   };
 
-  // Team status filter options for the teams page.
-  const getTeamStatuses = () => {
+  const getTeamStatuses = (includeAll = false) => {
     const axios = useApi();
 
     return axios
-      .get("/dropdowns/team-statuses")
+      .get("/dropdowns/team-statuses", {
+        params: includeAll ? { includeAll: "true" } : {},
+      })
       .then((res) => {
-        const list = res.data.data.items ?? res.data.data ?? [];
-        state.teamStatuses.value = Array.isArray(list) ? list : [];
+        const list = res.data.data.items ?? [];
+        if (includeAll) {
+          state.teamFilterStatuses.value = Array.isArray(list) ? list : [];
+        } else {
+          state.teamStatuses.value = Array.isArray(list) ? list : [];
+        }
       })
       .catch((err) => {
         console.log(err);
-        const message = err.response?.data?.message || "خطای سرور";
-        handlerStore.setError(message);
+        handlerStore.setError(err.response?.data?.message || "خطای سرور");
       });
   };
 
-  // League competition format options for the league side form.
   const getLeagueFormats = () => {
     const axios = useApi();
 
@@ -334,12 +293,12 @@ handlerStore.loading = false
       })
       .catch((err) => {
         console.log(err);
-        const message = err.response?.data?.message || "خطا در دریافت ساختارهای لیگ";
-        handlerStore.setError(message);
+        handlerStore.setError(
+          err.response?.data?.message || "خطا در دریافت ساختارهای لیگ",
+        );
       });
   };
 
-  // Group round type options for group-based league formats.
   const getGroupRoundTypes = () => {
     const axios = useApi();
 
@@ -351,13 +310,12 @@ handlerStore.loading = false
       })
       .catch((err) => {
         console.log(err);
-        const message =
-          err.response?.data?.message || "خطا در دریافت انواع دور مسابقات گروهی";
-        handlerStore.setError(message);
+        handlerStore.setError(
+          err.response?.data?.message || "خطا در دریافت انواع دور مسابقات گروهی",
+        );
       });
   };
 
-  // Groups of a league for the games filter / form (no global loading flag).
   const getLeagueGroupDropdown = (leagueEditionId: number | string) => {
     const axios = useApi();
 
@@ -376,7 +334,6 @@ handlerStore.loading = false
       });
   };
 
-  // Only the latest request may write into state (group filter changes fast).
   let latestLeagueTeamsRequest = 0;
 
   const getLeagueTeamDropdown = (
@@ -432,18 +389,17 @@ handlerStore.loading = false
   };
 
   return {
-    getUnits,
-    getPackagings,
-    getCompanies,
-    getBrands,
-    getCategories,
-    getProducts,
-    getCompanyType,
-    getPaymentStatus,
     getRoles,
+    getUserStatuses,
+    getSeasonStatuses,
+    getLeagueSeriesStatuses,
+    getLeagueStatuses,
+    getTeamMemberRoles,
     getDropdownUsers,
+    getRosterUsersDropdown,
     getOrganizationStatuses,
     getSeasons,
+    getAgeCategoriesDropdown,
     getOrganizationDropdown,
     getLeagueDropdown,
     getLeagueSeriesDropdown,

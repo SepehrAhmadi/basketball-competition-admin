@@ -16,7 +16,7 @@
         </div>
       </div>
       <v-btn
-        v-if="!format && perms.leaguesUpdate"
+        v-if="perms.leaguesUpdate"
         class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
         @click="selection.goEditStructure()"
       >
@@ -91,6 +91,7 @@
                 :delete-disabled="
                   !!g.lock || !!groupStore.groupLock || mutating
                 "
+                :league-lock="groupStore.groupLock"
                 :busy-team-id="busyTeamId"
                 :is-dragging="isDragging"
                 :is-mobile="isMobile"

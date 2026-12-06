@@ -98,7 +98,10 @@ export function useGameActions(
     }
 
     gameStore.enterGameResult(leagueId, game.id, body).then((ok: any) => {
-      if (!ok) return;
+      if (!ok) {
+        gameForm.onGamesChanged();
+        return;
+      }
       resultDialogOpen.value = false;
       gameForm.onGamesChanged();
     });
@@ -113,7 +116,10 @@ export function useGameActions(
         cancelReason: reason.trim() || null,
       })
       .then((ok: any) => {
-        if (!ok) return;
+        if (!ok) {
+          gameForm.onGamesChanged();
+          return;
+        }
         cancelDialogOpen.value = false;
         gameForm.onGamesChanged();
       });
@@ -130,7 +136,10 @@ export function useGameActions(
           ? gameStore.clearGameResult(leagueId, game.id)
           : gameStore.deleteGame(leagueId, game.id);
     request.then((ok: any) => {
-      if (!ok) return;
+      if (!ok) {
+        gameForm.onGamesChanged();
+        return;
+      }
       confirmOpen.value = false;
       confirmTarget.value = null;
       gameForm.onGamesChanged();

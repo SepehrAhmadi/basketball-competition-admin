@@ -118,11 +118,35 @@ export function useLeagueSeriesActions(state: StateType) {
       });
   };
 
+  const updateLeagueSeriesStatus = (
+    seriesId: number | string,
+    status: "ACTIVE" | "INACTIVE",
+  ) => {
+    const axios = useApi();
+    handlerStore.loadingBtn = true;
+
+    return axios
+      .patch(`/admin/league-series/${seriesId}/status`, { status })
+      .then((res) => {
+        handlerStore.setSuccess(res.data.message);
+        return res.data.data ?? true;
+      })
+      .catch((err) => {
+        console.log(err);
+        handlerStore.setError(errorMessage(err));
+        return null;
+      })
+      .finally(() => {
+        handlerStore.loadingBtn = false;
+      });
+  };
+
   return {
     getLeagueSeries,
     getLeagueSeriesById,
     createLeagueSeries,
     updateLeagueSeries,
+    updateLeagueSeriesStatus,
     deleteLeagueSeries,
   };
 }

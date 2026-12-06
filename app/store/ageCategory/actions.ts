@@ -84,12 +84,13 @@ export function useAgeCategoryActions(state: StateType) {
       .put(`/admin/age-categories/${id}`, value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
-        return res.data.data;
+        return res.data.data ?? true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return null;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
@@ -97,7 +98,7 @@ export function useAgeCategoryActions(state: StateType) {
   };
 
   // DELETE /admin/age-categories/:ageCategoryId — verifyPermission("age-categories.delete")
-  const deleteAgeCategory = (id: number | string) => {
+  const deleteAgeCategory = (id: number | string): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -105,11 +106,13 @@ export function useAgeCategoryActions(state: StateType) {
       .delete(`/admin/age-categories/${id}`)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
@@ -189,6 +192,7 @@ export function useAgeCategoryActions(state: StateType) {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return null;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
@@ -210,6 +214,7 @@ export function useAgeCategoryActions(state: StateType) {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return null;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;

@@ -147,8 +147,22 @@ export function useGameActions(state: StateType) {
     state.gameLeague.value = null;
   };
 
+  const getGameById = (leagueId: number | string, gameId: number | string) => {
+    const axios = useApi();
+
+    return axios
+      .get(`/admin/league-editions/${leagueId}/games/${gameId}`)
+      .then((res) => res.data.data ?? null)
+      .catch((err) => {
+        console.log(err);
+        handlerStore.setError(errorMessage(err));
+        return null;
+      });
+  };
+
   return {
     getGames,
+    getGameById,
     fetchPairGames,
     createGame,
     updateGameSchedule,

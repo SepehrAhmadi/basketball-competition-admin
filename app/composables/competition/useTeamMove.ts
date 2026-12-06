@@ -96,32 +96,33 @@ export function useTeamMove(
             leagueTeamId,
           );
 
-    return request.then((data: any) => {
-      if (data) {
-        (data.affectedGroups ?? []).forEach((a: any) => {
-          const g = groupStore.groupList.find((x: any) => x.id === a.id);
-          if (g) {
-            g.teamsCount = a.teamsCount;
-            g.qualifiers = a.qualifiers;
-            g.issues = a.issues ?? [];
-          }
-        });
-        if (data.unassignedCount !== undefined)
-          groupStore.unassignedCount = data.unassignedCount;
-        if (data.issues) groupStore.groupIssues = data.issues;
+    return request
+      .then((data: any) => {
+        if (data) {
+          (data.affectedGroups ?? []).forEach((a: any) => {
+            const g = groupStore.groupList.find((x: any) => x.id === a.id);
+            if (g) {
+              g.teamsCount = a.teamsCount;
+              g.qualifiers = a.qualifiers;
+              g.issues = a.issues ?? [];
+            }
+          });
+          if (data.unassignedCount !== undefined)
+            groupStore.unassignedCount = data.unassignedCount;
+          if (data.issues) groupStore.groupIssues = data.issues;
+          return board.refreshData();
+        }
+
+        // Failure: roll back, then always refetch (covers 404 / 409 / network).
+        groupStore.groupList = snapshot.groups;
+        groupStore.unassignedList = snapshot.unassigned;
+        groupStore.unassignedCount = snapshot.unassignedCount;
+        return board.refreshData();
+      })
+      .finally(() => {
         mutating.value = false;
         busyTeamId.value = null;
-        return board.refreshData();
-      }
-
-      // Failure: roll back, then always refetch (covers 404 / 409 / network).
-      groupStore.groupList = snapshot.groups;
-      groupStore.unassignedList = snapshot.unassigned;
-      groupStore.unassignedCount = snapshot.unassignedCount;
-      mutating.value = false;
-      busyTeamId.value = null;
-      return board.refreshData();
-    });
+      });
   };
 
   return { moveTeam };

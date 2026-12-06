@@ -20,6 +20,7 @@ export function useHandlerActions(state: StateType) {
   const clearFlags = () => {
     state.unauthorized.value = false;
     state.forbidden.value = false;
+    state.redirectTo.value = null;
   };
 
   // --- helpers ---

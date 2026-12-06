@@ -76,12 +76,12 @@ const groupFormBlock = computed<{
   text: string;
 } | null>(() => {
   if (editingGroupId.value) return null;
-  if (!perms.value.groupsCreate)
-    return { type: "info", text: "برای ویرایش، دکمه ویرایش گروه را بزنید." };
   if (groupStore.groupLock)
     return { type: "warning", text: groupStore.groupLock.message };
   if (!isGroupedFormat.value)
     return { type: "info", text: "ابتدا ساختار مسابقات را تعیین کنید." };
+  if (!perms.value.groupsCreate)
+    return { type: "info", text: "برای ویرایش، دکمه ویرایش گروه را بزنید." };
   if (isSingleGroup.value && groupStore.groupList.length >= 1)
     return { type: "info", text: "در این ساختار فقط یک گروه مجاز است." };
   return null;

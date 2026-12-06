@@ -108,53 +108,60 @@
 
         <v-tooltip v-if="canEditGroup" location="top">
           <template #activator="{ props: tipProps }">
-            <v-btn
-              v-bind="tipProps"
-              size="small"
-              variant="text"
-              rounded="0"
-              class="tw:min-w-2! tw:border-s! tw:border-gray-300! tw:dark:border-gray-600!"
-              :disabled="editDisabled"
-              aria-label="ویرایش گروه"
-              @click="emit('edit', group)"
-            >
-              <icon-edit-box class="tw:text-[16px]" />
-            </v-btn>
+            <span v-bind="tipProps">
+              <v-btn
+                size="small"
+                variant="text"
+                rounded="0"
+                class="tw:min-w-2! tw:border-s! tw:border-gray-300! tw:dark:border-gray-600!"
+                :disabled="editDisabled"
+                aria-label="ویرایش گروه"
+                @click="emit('edit', group)"
+              >
+                <icon-edit-box class="tw:text-[16px]" />
+              </v-btn>
+            </span>
           </template>
-          <span class="tw:text-xs tw:p-2">ویرایش</span>
+          <span class="tw:text-xs tw:p-2">{{
+            leagueLock?.message ?? "ویرایش"
+          }}</span>
         </v-tooltip>
 
         <v-tooltip v-if="canDeleteGroup" location="top">
           <template #activator="{ props: tipProps }">
-            <v-btn
-              v-bind="tipProps"
-              size="small"
-              variant="text"
-              rounded="0"
-              class="tw:min-w-2! tw:border-s! tw:border-gray-300! tw:dark:border-gray-600!"
-              :disabled="deleteDisabled"
-              aria-label="حذف گروه"
-              @click="emit('delete', group)"
-            >
-              <icon-trash class="tw:text-[16px]" />
-            </v-btn>
+            <span v-bind="tipProps">
+              <v-btn
+                size="small"
+                variant="text"
+                rounded="0"
+                class="tw:min-w-2! tw:border-s! tw:border-gray-300! tw:dark:border-gray-600!"
+                :disabled="deleteDisabled"
+                aria-label="حذف گروه"
+                @click="emit('delete', group)"
+              >
+                <icon-trash class="tw:text-[16px]" />
+              </v-btn>
+            </span>
           </template>
           <span class="tw:text-xs tw:p-2">{{
-            group.lock?.message ?? "حذف"
+            group.lock?.message ?? leagueLock?.message ?? "حذف"
           }}</span>
         </v-tooltip>
       </div>
     </div>
 
     <div class="tw:mt-3! tw:w-full tw:overflow-x-auto">
-      <table class="tw:w-full tw:min-w-125 tw:table-fixed tw:text-right">
+      <table class="tw:w-full tw:min-w-150 tw:table-fixed tw:text-right">
         <thead>
           <tr class="tw:text-[11px] tw:text-color-lighter">
-            <th class="tw:w-[42%] tw:py-2! tw:px-3.25! tw:font-normal">تیم</th>
-            <th class="tw:w-12 tw:py-2 tw:text-center tw:font-normal">بازی</th>
+            <th class="tw:w-9 tw:py-2 tw:text-center tw:font-normal">#</th>
+            <th class="tw:w-[34%] tw:py-2! tw:px-2! tw:font-normal">تیم</th>
+            <th class="tw:w-10 tw:py-2 tw:text-center tw:font-normal">بازی</th>
             <th class="tw:w-12 tw:py-2 tw:text-center tw:font-normal">امتیاز</th>
             <th class="tw:w-10 tw:py-2 tw:text-center tw:font-normal">برد</th>
             <th class="tw:w-10 tw:py-2 tw:text-center tw:font-normal">باخت</th>
+            <th class="tw:w-11 tw:py-2 tw:text-center tw:font-normal">زده</th>
+            <th class="tw:w-11 tw:py-2 tw:text-center tw:font-normal">خورده</th>
             <th class="tw:w-12 tw:py-2 tw:text-center tw:font-normal">تفاضل</th>
             <th class="tw:w-10 tw:py-2" />
           </tr>
@@ -184,14 +191,19 @@
             <tr
               :class="[
                 'tw:border-t! tw:border-gray-100! tw:dark:border-gray-800!',
-                element.qualified
-                  ? 'tw:bg-green-100 tw:dark:bg-green-900/30  tw:rounded-lg!'
-                  : '',
+                isRowTied(element)
+                  ? 'tw:bg-amber-100 tw:dark:bg-amber-900/30'
+                  : element.qualified
+                    ? 'tw:bg-green-100 tw:dark:bg-green-900/30'
+                    : '',
                 element.teamStatus === 'DELETED' ? 'tw:opacity-60' : '',
                 isRowDraggable(element) ? 'tw:cursor-grab' : 'no-drag',
                 busyTeamId === element.leagueTeamId ? 'no-drag' : '',
               ]"
             >
+              <td class="tw:py-2 tw:text-center tw:text-[12px] tw:font-medium">
+                {{ element.rank ?? "—" }}
+              </td>
               <td class="tw:my-3! tw:ps-2!">
                 <div class="tw:flex tw:items-center tw:gap-2 tw:min-w-0">
                   <v-avatar
@@ -250,6 +262,12 @@
                 {{ element.lost ?? "—" }}
               </td>
               <td class="tw:py-2 tw:text-center tw:text-[12px]">
+                {{ element.pointsFor ?? "—" }}
+              </td>
+              <td class="tw:py-2 tw:text-center tw:text-[12px]">
+                {{ element.pointsAgainst ?? "—" }}
+              </td>
+              <td class="tw:py-2 tw:text-center tw:text-[12px]">
                 <span dir="ltr" class="tw:inline-block">
                   {{
                     element.difference == null
@@ -283,7 +301,7 @@
           <template #footer>
             <tr v-if="group.teams.length === 0">
               <td
-                colspan="7"
+                colspan="10"
                 class="tw:border-t tw:border-dashed tw:border-gray-300 tw:dark:border-gray-600 tw:py-6 tw:text-center tw:text-[12px] tw:text-color-lighter"
               >
                 <div
@@ -323,6 +341,7 @@ const props = defineProps<{
   canOpenGames: boolean;
   editDisabled: boolean;
   deleteDisabled: boolean;
+  leagueLock?: any;
   busyTeamId: number | null;
   isDragging: boolean;
   isMobile: boolean;
@@ -357,8 +376,20 @@ const groupRows = computed(() => {
     .sort((a: any, b: any) => (a.rank ?? Infinity) - (b.rank ?? Infinity));
 });
 
+const isRowTied = (row: any) => {
+  if (row.rank == null) return false;
+  return (props.group.issues ?? []).some(
+    (issue: any) =>
+      issue.code === "UNRESOLVED_TIE" &&
+      typeof issue.params?.fromRank === "number" &&
+      typeof issue.params?.toRank === "number" &&
+      row.rank >= issue.params.fromRank &&
+      row.rank <= issue.params.toRank,
+  );
+};
+
 const isRowDraggable = (team: any) =>
-  props.canEdit && team.teamStatus !== "DELETED";
+  props.canEdit && !props.group.lock && team.teamStatus !== "DELETED";
 
 // Sorting is disabled (:sort="false"); ignore within-list reorder events.
 const onDropChange = (evt: any) => {

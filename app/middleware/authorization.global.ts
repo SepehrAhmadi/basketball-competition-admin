@@ -31,12 +31,15 @@ export default defineNuxtRouteMiddleware((to) => {
   }
 
   // guest guard
-  if (!token && to.path !== "/auth") {
+  if ((!token || !authStore.isAdmin) && to.path !== "/auth") {
+    if (token && !authStore.isAdmin) {
+      authStore.clearSession();
+    }
     return navigateTo("/auth");
   }
 
-  // logged-in user shouldn't see auth page
-  if (token && to.path === "/auth") {
+  // logged-in admin shouldn't see auth page
+  if (token && authStore.isAdmin && to.path === "/auth") {
     return navigateTo("/");
   }
 });

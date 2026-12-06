@@ -92,12 +92,12 @@
                 </v-select>
               </v-col>
 
-              <!-- role filter — same options as the create/edit form -->
+              <!-- role filter — from /dropdowns/team-member-roles -->
               <v-col cols="6" md="3" xl="2">
                 <v-select
                   v-model="selectedRole"
-                  :items="roleOptions"
-                  item-title="title"
+                  :items="dropdownStore.teamMemberRoles"
+                  item-title="label"
                   item-value="value"
                   variant="outlined"
                   density="compact"
@@ -150,8 +150,22 @@
 
                   <!-- نام کاربر -->
                   <td>
+                    <div class="tw:flex tw:flex-col tw:items-center tw:gap-1 tw:text-nowrap!">
+                      <div class="tw:flex tw:items-center tw:gap-2">
+                        <v-avatar size="28" color="grey-lighten-2">
+                          <v-img v-if="item.user?.avatarUrl" :src="item.user.avatarUrl" cover />
+                          <icon-user v-else class="tw:text-[16px]" />
+                        </v-avatar>
+                        <span>{{ memberName(item) }}</span>
+                      </div>
+                      <AdvisoryChip v-if="item.lock" :advisory="item.lock" />
+                    </div>
+                  </td>
+
+                  <!-- موبایل -->
+                  <td>
                     <div class="tw:flex tw:justify-center tw:text-nowrap!">
-                      {{ memberName(item) }}
+                      {{ item.user?.phone ?? "—" }}
                     </div>
                   </td>
 
@@ -218,19 +232,23 @@
                         location="top"
                       >
                         <template #activator="{ props }">
-                          <v-btn
-                            v-bind="props"
-                            size="x-small"
-                            variant="plain"
-                            rounded="pill"
-                            @click="confirmDelete(item)"
-                          >
-                            <icon-trash
-                              class="tw:text-color-lighter tw:text-[21px]"
-                            />
-                          </v-btn>
+                          <span v-bind="props">
+                            <v-btn
+                              size="x-small"
+                              variant="plain"
+                              rounded="pill"
+                              :disabled="!!item.lock"
+                              @click="confirmDelete(item)"
+                            >
+                              <icon-trash
+                                class="tw:text-color-lighter tw:text-[21px]"
+                              />
+                            </v-btn>
+                          </span>
                         </template>
-                        <span class="tw:text-xs tw:p-2">حذف</span>
+                        <span class="tw:text-xs tw:p-2">{{
+                          item.lock?.message ?? "حذف"
+                        }}</span>
                       </v-tooltip>
                     </div>
                   </td>
@@ -407,16 +425,28 @@
         <v-card-text>
           <v-form ref="formRef">
             <v-row>
+              <v-col v-if="dialogMode === 'edit' && editingLock" cols="12">
+                <v-alert
+                  type="warning"
+                  variant="tonal"
+                  density="compact"
+                  class="tw:text-[12px]!"
+                >
+                  {{ editingLock.message }}
+                </v-alert>
+              </v-col>
+
               <v-col cols="12">
                 <v-select
                   v-model="form.role"
-                  :items="roleOptions"
-                  item-title="title"
+                  :items="dropdownStore.teamMemberRoles"
+                  item-title="label"
                   item-value="value"
                   variant="outlined"
                   density="compact"
                   hide-details
                   dir="rtl"
+                  :disabled="dialogMode === 'edit' && !!editingLock"
                   :rules="[(v: any) => !!v || '']"
                   @update:model-value="onFormRoleChange"
                 >
@@ -434,7 +464,7 @@
               <v-col v-if="dialogMode === 'create'" cols="12">
                 <v-autocomplete
                   v-model="form.userId"
-                  :items="dropdownStore.usersResult"
+                  :items="dropdownStore.rosterUsersResult"
                   item-title="label"
                   item-value="value"
                   variant="outlined"
@@ -446,7 +476,7 @@
                   :loading="usersLoading"
                   :placeholder="!form.role ? 'ابتدا نقش را انتخاب کنید' : ''"
                   :rules="[(v: any) => !!v || '']"
-               >
+                >
                   <template #label>
                     <span class="tw:text-[12px]">کاربر</span>
                     <span
@@ -465,22 +495,17 @@
                 <v-text-field
                   v-model="form.jerseyNumber"
                   type="number"
+                  min="0"
+                  max="99"
+                  step="1"
                   variant="outlined"
                   density="compact"
                   hide-details
-                  :rules="[
-                    (v: any) =>
-                      (v !== null && v !== '' && !Number.isNaN(Number(v))) ||
-                      '',
-                  ]"
+                  :disabled="dialogMode === 'edit' && !!editingLock"
+                  :rules="jerseyRules"
                 >
                   <template #label>
                     <span class="tw:text-[12px]">شماره پیراهن</span>
-                    <span
-                      class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"
-                    >
-                      (الزامی)
-                    </span>
                   </template>
                 </v-text-field>
               </v-col>
@@ -532,11 +557,11 @@
 
 <script setup lang="ts">
 import { useTeamStore } from "~/store/team";
-import { useDeopdownStore } from "~/store/dropdown";
+import { useDropdownStore } from "~/store/dropdown";
 import { useHandlerStore } from "~/store/handler";
 
 const teamStore = useTeamStore();
-const dropdownStore = useDeopdownStore();
+const dropdownStore = useDropdownStore();
 const handlerStore = useHandlerStore();
 
 const route = useRoute();
@@ -627,6 +652,12 @@ const tableHeaders = [
     align: "center" as const,
   },
   {
+    title: "موبایل",
+    key: "phone",
+    sortable: false,
+    align: "center" as const,
+  },
+  {
     title: "نقش",
     key: "role",
     sortable: false,
@@ -658,17 +689,19 @@ const memberName = (item: any): string =>
 
 const getRoleLabel = (item: any): string => {
   if (item?.isHeadCoach) return "سرمربی";
-  const map: Record<string, string> = {
-    COACH: "مربی",
-    PLAYER: "بازیکن",
-  };
   const role = typeof item === "string" ? item : item?.role;
-  return map[role] ?? role ?? "—";
+  return (
+    dropdownStore.teamMemberRoles.find((r) => r.value === role)?.label ??
+    (role === "COACH" ? "مربی" : role === "PLAYER" ? "بازیکن" : role ?? "—")
+  );
 };
 
-const roleOptions = [
-  { title: "مربی", value: "COACH" },
-  { title: "بازیکن", value: "PLAYER" },
+const jerseyRules = [
+  (v: any) => {
+    if (v === null || v === undefined || v === "") return true;
+    const n = Number(v);
+    return (Number.isInteger(n) && n >= 0 && n <= 99) || "شماره پیراهن باید عدد صحیح بین ۰ تا ۹۹ باشد";
+  },
 ];
 
 // ─── Data Loading ──
@@ -716,6 +749,7 @@ const deleteDialogOpen = ref<boolean>(false);
 const deleteTarget = ref<any>(null);
 
 const confirmDelete = (item: any) => {
+  if (item.lock) return;
   deleteTarget.value = item;
   deleteDialogOpen.value = true;
 };
@@ -725,11 +759,13 @@ const onDeleteConfirm = () => {
     handlerStore.setError("ابتدا فصل مورد نظر را انتخاب کنید.");
     return;
   }
+  if (!deleteTarget.value) return;
   teamStore
     .removeRosterMember(teamId.value, deleteTarget.value.id, {
       seasonId: selectedSeasonId.value,
     })
-    .then(() => {
+    .then((ok) => {
+      if (!ok) return;
       deleteDialogOpen.value = false;
       deleteTarget.value = null;
       loadRoster();
@@ -740,6 +776,7 @@ const onDeleteConfirm = () => {
 const dialogOpen = ref<boolean>(false);
 const dialogMode = ref<"create" | "edit">("create");
 const editingId = ref<number | string | null>(null);
+const editingLock = ref<any>(null);
 const formRef = ref<any>(null);
 
 const defaultForm = () => ({
@@ -761,21 +798,19 @@ const usersLoading = ref<boolean>(false);
 
 const loadUsersByRole = (role: string | null | undefined) => {
   if (!role) {
-    dropdownStore.usersResult = [];
+    dropdownStore.rosterUsersResult = [];
     return Promise.resolve();
   }
   usersLoading.value = true;
-  return dropdownStore.getDropdownUsers(role).finally(() => {
+  return dropdownStore.getRosterUsersDropdown(role).finally(() => {
     usersLoading.value = false;
   });
 };
 
 const onFormRoleChange = (role: string | null) => {
-  // Changing role invalidates the selected user + role-specific fields.
   form.userId = null;
   if (role !== "PLAYER") form.jerseyNumber = "";
   if (role !== "COACH") form.isHeadCoach = false;
-  // User list is only needed in create mode (update never sends userId).
   if (dialogMode.value === "create") loadUsersByRole(role);
 };
 
@@ -787,14 +822,16 @@ const openCreateDialog = () => {
 
   dialogMode.value = "create";
   editingId.value = null;
+  editingLock.value = null;
   resetForm();
-  dropdownStore.usersResult = [];
+  dropdownStore.rosterUsersResult = [];
   dialogOpen.value = true;
 };
 
 const openEditDialog = (item: any) => {
   dialogMode.value = "edit";
   editingId.value = item.id ?? item.memberId ?? item.rosterId ?? null;
+  editingLock.value = item.lock ?? null;
   resetForm();
 
   form.role = item.role ?? "";
@@ -805,45 +842,52 @@ const openEditDialog = (item: any) => {
 
 const onDialogSubmit = () => {
   const isCreate = dialogMode.value === "create";
-  const jerseyRequired = form.role === "PLAYER";
-  if (
-    (isCreate && !form.userId) ||
-    !form.role ||
-    (jerseyRequired && form.jerseyNumber === "")
-  ) {
+  if ((isCreate && !form.userId) || !form.role) {
     handlerStore.setError("لطفا تمام فیلدهای الزامی را پر کنید.");
     return;
+  }
+
+  const hasJersey =
+    form.role === "PLAYER" &&
+    form.jerseyNumber !== "" &&
+    form.jerseyNumber !== null &&
+    form.jerseyNumber !== undefined;
+  if (hasJersey) {
+    const num = Number(form.jerseyNumber);
+    if (!Number.isInteger(num) || num < 0 || num > 99) {
+      handlerStore.setError("شماره پیراهن باید عدد صحیح بین ۰ تا ۹۹ باشد.");
+      return;
+    }
   }
 
   formRef.value!.validate().then(({ valid }: { valid: boolean }) => {
     if (!valid) return;
 
-    // seasonId = the season chosen in the toolbar / dialog.
     if (isCreate) {
-      const payload = {
+      const payload: Record<string, any> = {
         userId: form.userId,
         seasonId: selectedSeasonId.value,
         role: form.role,
-        // coach → no jersey; player → never head coach
-        jerseyNumber: form.role === "PLAYER" ? Number(form.jerseyNumber) : null,
         isHeadCoach: form.role === "COACH" ? form.isHeadCoach : false,
       };
-      teamStore.addRosterMember(teamId.value, payload).then(() => {
+      if (hasJersey) payload.jerseyNumber = Number(form.jerseyNumber);
+      teamStore.addRosterMember(teamId.value, payload).then((ok) => {
+        if (!ok) return;
         loadRoster();
         dialogOpen.value = false;
         resetForm();
       });
     } else {
-      // Update never sends userId — member is addressed by :memberId.
-      const payload = {
+      const payload: Record<string, any> = {
         seasonId: selectedSeasonId.value,
         role: form.role,
-        jerseyNumber: form.role === "PLAYER" ? Number(form.jerseyNumber) : null,
+        jerseyNumber: hasJersey ? Number(form.jerseyNumber) : null,
         isHeadCoach: form.role === "COACH" ? form.isHeadCoach : false,
       };
       teamStore
         .updateRosterMember(teamId.value, editingId.value!, payload)
-        .then(() => {
+        .then((ok) => {
+          if (!ok) return;
           loadRoster();
           dialogOpen.value = false;
           resetForm();
@@ -854,17 +898,18 @@ const onDialogSubmit = () => {
 
 // ─── Init ──
 onMounted(() => {
+  if (!hasPermission("roster.view")) return;
   teamStore.getTeamById(teamId.value);
 
   if (dropdownStore.seasonsResult.length === 0) {
     dropdownStore.getSeasons();
   }
+  if (dropdownStore.teamMemberRoles.length === 0) {
+    dropdownStore.getTeamMemberRoles();
+  }
 
-  // Users are loaded role-first via loadUsersByRole() when the
-  // add/edit dialog picks COACH or PLAYER — no unfiltered preload.
-  dropdownStore.usersResult = [];
+  dropdownStore.rosterUsersResult = [];
 
-  // Always ask for the season — nothing is persisted across visits.
   seasonChoice.value = null;
   selectedSeasonId.value = null;
   seasonDialogOpen.value = true;

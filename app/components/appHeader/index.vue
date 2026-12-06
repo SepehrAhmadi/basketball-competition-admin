@@ -2,7 +2,7 @@
   <div class="header-sidebar">
     <v-app-bar
       app
-      color="transparetn"
+      color="transparent"
       class="tw:px-4.5! tw:bg-white! tw:dark:bg-primary-dark!"
     >
       <div class="tw:flex tw:justify-between tw:items-center tw:w-full">
@@ -16,7 +16,6 @@
             <icon-more-vertical
               v-if="rail"
               class="tw:text-[23px] tw:text-secondary-dark tw:dark:text-white"
-              !
             />
             <icon-menu
               v-else
@@ -297,15 +296,25 @@ function isAnySubItemActive(item: any) {
 watch(
   () => route.name,
   () => {
+    const currentName = String(route.name ?? "");
     for (const item of menuItems.value) {
-      if (item.routeName === route.name) {
+      if (
+        item.routeName &&
+        (item.routeName === currentName ||
+          (item.routeName !== "index" &&
+            currentName.startsWith(`${item.routeName}-`)))
+      ) {
         activeItem.value = item.id;
         openGroup.value = null;
       }
 
       if (item.subItems) {
         for (const sub of item.subItems) {
-          if (sub.routeName === route.name) {
+          if (
+            sub.routeName &&
+            (sub.routeName === currentName ||
+              currentName.startsWith(`${sub.routeName}-`))
+          ) {
             activeItem.value = sub.id;
             openGroup.value = item.id;
           }

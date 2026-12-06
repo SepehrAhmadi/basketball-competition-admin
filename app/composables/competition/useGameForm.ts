@@ -115,6 +115,12 @@ export function useGameForm(
     scrollFormIntoView();
   };
 
+  const swapRescheduleTeams = () => {
+    const prevHome = gameForm.homeId;
+    gameForm.homeId = gameForm.awayId;
+    gameForm.awayId = prevHome;
+  };
+
   // After every successful game change: list, group counters/locks and dropdowns.
   const onGamesChanged = () => {
     games.loadGames();
@@ -146,7 +152,10 @@ export function useGameForm(
           scheduledTime: time,
         })
         .then((ok: any) => {
-          if (!ok) return;
+          if (!ok) {
+            onGamesChanged();
+            return;
+          }
           resetGameForm();
           onGamesChanged();
         });
@@ -154,6 +163,7 @@ export function useGameForm(
     }
 
     // Create and reschedule
+    if (!ctx.perms.value.gamesCreate) return;
     if (!gameForm.groupId || !gameForm.homeId || !gameForm.awayId) {
       handlerStore.setError("لطفا تمام فیلدهای الزامی را پر کنید.");
       return;
@@ -168,7 +178,10 @@ export function useGameForm(
           : {}),
       })
       .then((created: any) => {
-        if (!created) return;
+        if (!created) {
+          onGamesChanged();
+          return;
+        }
         resetGameForm();
         onGamesChanged();
       });
@@ -195,6 +208,35 @@ export function useGameForm(
     },
   );
 
+  watch(
+    () => gameStore.gameLock,
+    (lock) => {
+      if (lock && gameFormMode.value !== "edit") {
+        resetGameForm();
+      }
+    },
+  );
+
+  watch(
+    () => gameStore.gameList,
+    (list) => {
+      if (editingGame.value) {
+        const fresh = list.find((g: any) => g.id === editingGame.value.id);
+        if (!fresh || fresh.scheduleLock) {
+          resetGameForm();
+        } else {
+          editingGame.value = fresh;
+        }
+      }
+      if (rescheduleSource.value) {
+        const fresh = list.find((g: any) => g.id === rescheduleSource.value.id);
+        if (!fresh || fresh.status !== "CANCELED" || fresh.rescheduledTo) {
+          resetGameForm();
+        }
+      }
+    },
+  );
+
   return {
     gameForm,
     editingGame,
@@ -210,6 +252,7 @@ export function useGameForm(
     onFormGroupChange,
     openEditSchedule,
     openReschedule,
+    swapRescheduleTeams,
     resetGameForm,
     submitGameForm,
     onGamesChanged,

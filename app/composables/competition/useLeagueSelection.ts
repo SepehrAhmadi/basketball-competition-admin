@@ -32,7 +32,7 @@ export function useLeagueSelection(
   let loadedLeagueId: number | null = null;
 
   const leagueLabel = (item: any) =>
-    `${item.name} — ${item.season?.name ?? "—"} — ${item.ageCategory?.name ?? "—"}`;
+    `${item.series?.name ?? "—"} — ${item.season?.name ?? "—"} — ${item.ageCategory?.name ?? "—"}`;
 
   const leagueOptions = computed(() => {
     const list = [...dropdownStore.leaguesResult];
@@ -76,7 +76,10 @@ export function useLeagueSelection(
   };
 
   const onLeagueSelect = (id: number | null) => {
-    router.replace({ query: id ? { leagueId: String(id) } : {} });
+    const nextQuery: Record<string, string> = {};
+    if (id) nextQuery.leagueId = String(id);
+    if (ctx.activeView.value) nextQuery.view = ctx.activeView.value;
+    router.replace({ query: id ? nextQuery : {} });
   };
 
   const resetLocal = () => {
@@ -126,13 +129,19 @@ export function useLeagueSelection(
       pageState.value = "ready";
       if (ctx.canGroups.value && ctx.isGroupedFormat.value)
         board.loadUnassigned();
-      if (ctx.activeView.value === "games") games.loadGames();
-      games.loadFilterOptions();
+      if (ctx.activeView.value === "games") {
+        games.loadGames();
+        games.loadFilterOptions();
+      }
     });
   };
 
   const onRefresh = () => {
     board.refreshData(true);
+    if (ctx.activeView.value === "games" && ctx.canGames.value) {
+      games.loadGames();
+      games.loadFilterOptions();
+    }
   };
 
   const goEditStructure = () => {

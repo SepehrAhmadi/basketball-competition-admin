@@ -30,6 +30,8 @@ const color = computed(() => {
       return "error";
     case "WARNING":
       return "warning";
+    case "INFO":
+      return "info";
     default:
       return "default";
   }

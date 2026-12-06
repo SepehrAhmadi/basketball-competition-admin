@@ -1,6 +1,20 @@
 <template>
-  <div>
-    <v-row>
+  <div dir="rtl">
+    <v-row v-if="!hasPermission('users.view')">
+      <v-col cols="12">
+        <v-card class="tw:rounded-xl!">
+          <v-card-text
+            class="tw:flex tw:flex-col tw:items-center tw:justify-center tw:gap-2 tw:py-16!"
+          >
+            <icon-lock class="tw:text-[35px] tw:text-color-lighter" />
+            <div class="tw:text-color-lighter tw:text-[14px]">
+              شما دسترسی لازم برای مشاهده این بخش را ندارید.
+            </div>
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
+    <v-row v-else>
       <v-col>
         <!-- ── toolbar ── -->
         <v-row>
@@ -30,7 +44,7 @@
                 </v-select>
               </v-col>
               <v-col cols="6" md="3" lg="2" xl="2">
-                <v-select v-model="selectedStatus" variant="outlined" density="compact" hide-details clearable dir="rtl"
+                <v-select v-model="selectedStatus" :items="dropdownStore.userStatuses" item-title="label" item-value="value" variant="outlined" density="compact" hide-details clearable dir="rtl"
                   @update:model-value="onFilterChange">
                   <template #label>
                     <span class="tw:text-[12px]">وضعیت</span>
@@ -52,8 +66,8 @@
 
         <!-- ─── Table ── -->
         <v-row>
-          <v-col :cols="permissionsDrawerOpen && !isMobile ? 9 : 12"">
-            <v-card class=" tw:rounded-xl!">
+          <v-col :cols="permissionsDrawerOpen && !isMobile ? 9 : 12">
+            <v-card class="tw:rounded-xl!">
               <GeneralDataTable v-model:page="page" v-model:items-per-page="pageSize" :items="userStore.userList"
                 :headers="tableHeaders" :items-length="totalItems" :loading="userStore.loading"
                 @update-options="onOptionsChange">
@@ -65,8 +79,12 @@
                       </div>
                     </td>
                     <td>
-                      <div class="tw:flex tw:justify-center tw:text-nowrap!">
-                        {{ item.fullName }}
+                      <div class="tw:flex tw:items-center tw:justify-center tw:gap-2 tw:text-nowrap!">
+                        <v-avatar size="28" color="grey-lighten-2">
+                          <v-img v-if="item.avatarUrl" :src="item.avatarUrl" cover />
+                          <icon-user v-else class="tw:text-[16px]" />
+                        </v-avatar>
+                        <span>{{ item.fullName }}</span>
                       </div>
                     </td>
                     <td>
@@ -110,63 +128,66 @@
                     </td>
                     <td>
                       <div class="tw:flex tw:justify-center tw:items-center">
-                        <!-- Admin Toggle (SUPER_ADMIN only, hidden for SUPER_ADMIN targets) -->
-                        <v-tooltip v-if="isSuperAdmin && item.adminLevel !== 'SUPER_ADMIN'" location="top">
-                          <template #activator="{ props }">
-                            <v-btn v-bind="props" size="x-small" variant="plain" rounded="pill"
-                              @click="openToggleAdminDialog(item)">
-                              <icon-user-circle class="tw:text-color-lighter tw:text-[21px]" />
-                            </v-btn>
-                          </template>
-                          <span class="tw:text-xs tw:p-2">
-                            {{
-                              item.adminLevel
-                                ? "لغو دسترسی ادمین"
-                                : "تبدیل به ادمین"
-                            }}
-                          </span>
-                        </v-tooltip>
+                        <template v-if="item.status !== 'DELETED'">
+                          <!-- Admin Toggle (SUPER_ADMIN only, hidden for SUPER_ADMIN targets) -->
+                          <v-tooltip v-if="isSuperAdmin && item.adminLevel !== 'SUPER_ADMIN'" location="top">
+                            <template #activator="{ props }">
+                              <v-btn v-bind="props" size="x-small" variant="plain" rounded="pill"
+                                @click="openToggleAdminDialog(item)">
+                                <icon-user-circle class="tw:text-color-lighter tw:text-[21px]" />
+                              </v-btn>
+                            </template>
+                            <span class="tw:text-xs tw:p-2">
+                              {{
+                                item.adminLevel
+                                  ? "لغو دسترسی ادمین"
+                                  : "تبدیل به ادمین"
+                              }}
+                            </span>
+                          </v-tooltip>
 
-                        <!-- Permissions (SUPER_ADMIN only, hidden for SUPER_ADMIN targets) -->
-                        <v-tooltip v-if="isSuperAdmin && item.adminLevel === 'ADMIN'" location="top">
-                          <template #activator="{ props }">
-                            <v-btn v-bind="props" size="x-small" variant="plain" rounded="pill"
-                              @click="openPermissionsDrawer(item)">
-                              <icon-key class="tw:text-color-lighter tw:text-[21px]" />
-                            </v-btn>
-                          </template>
-                          <span class="tw:text-xs tw:p-2">مدیریت دسترسی‌ها</span>
-                        </v-tooltip>
+                          <!-- Permissions (SUPER_ADMIN only, hidden for SUPER_ADMIN targets) -->
+                          <v-tooltip v-if="isSuperAdmin && item.adminLevel === 'ADMIN'" location="top">
+                            <template #activator="{ props }">
+                              <v-btn v-bind="props" size="x-small" variant="plain" rounded="pill"
+                                @click="openPermissionsDrawer(item)">
+                                <icon-key class="tw:text-color-lighter tw:text-[21px]" />
+                              </v-btn>
+                            </template>
+                            <span class="tw:text-xs tw:p-2">مدیریت دسترسی‌ها</span>
+                          </v-tooltip>
 
-                        <v-tooltip v-if="hasPermission('users.update')" location="top">
-                          <template #activator="{ props }">
-                            <v-btn v-bind="props" size="x-small" variant="plain" rounded="pill"
-                              @click="openEditDialog(item.id)">
-                              <icon-edit-box class="tw:text-color-lighter tw:text-[21px]" />
-                            </v-btn>
-                          </template>
-                          <span class="tw:text-xs tw:p-2">ویرایش</span>
-                        </v-tooltip>
+                          <v-tooltip v-if="hasPermission('users.update')" location="top">
+                            <template #activator="{ props }">
+                              <v-btn v-bind="props" size="x-small" variant="plain" rounded="pill"
+                                @click="openEditDialog(item.id)">
+                                <icon-edit-box class="tw:text-color-lighter tw:text-[21px]" />
+                              </v-btn>
+                            </template>
+                            <span class="tw:text-xs tw:p-2">ویرایش</span>
+                          </v-tooltip>
 
-                        <v-tooltip v-if="hasPermission('users.reset_password')" location="top">
-                          <template #activator="{ props }">
-                            <v-btn v-bind="props" size="x-small" variant="plain" rounded="pill"
-                              @click="openResetPasswordDialog(item)">
-                              <icon-lock class="tw:text-color-lighter tw:text-[21px]" />
-                            </v-btn>
-                          </template>
-                          <span class="tw:text-xs tw:p-2">بازنشانی رمز عبور</span>
-                        </v-tooltip>
+                          <v-tooltip v-if="hasPermission('users.reset_password')" location="top">
+                            <template #activator="{ props }">
+                              <v-btn v-bind="props" size="x-small" variant="plain" rounded="pill"
+                                @click="openResetPasswordDialog(item)">
+                                <icon-lock class="tw:text-color-lighter tw:text-[21px]" />
+                              </v-btn>
+                            </template>
+                            <span class="tw:text-xs tw:p-2">بازنشانی رمز عبور</span>
+                          </v-tooltip>
 
-                        <v-tooltip v-if="hasPermission('users.delete')" location="top">
-                          <template #activator="{ props }">
-                            <v-btn v-bind="props" size="x-small" variant="plain" rounded="pill"
-                              @click="confirmDelete(item)">
-                              <icon-trash class="tw:text-color-lighter tw:text-[21px]" />
-                            </v-btn>
-                          </template>
-                          <span class="tw:text-xs tw:p-2">حذف</span>
-                        </v-tooltip>
+                          <v-tooltip v-if="hasPermission('users.delete')" location="top">
+                            <template #activator="{ props }">
+                              <v-btn v-bind="props" size="x-small" variant="plain" rounded="pill"
+                                @click="confirmDelete(item)">
+                                <icon-trash class="tw:text-color-lighter tw:text-[21px]" />
+                              </v-btn>
+                            </template>
+                            <span class="tw:text-xs tw:p-2">حذف</span>
+                          </v-tooltip>
+                        </template>
+                        <span v-else class="tw:text-color-lighter tw:text-[12px]">—</span>
                       </div>
                     </td>
                   </tr>
@@ -245,13 +266,13 @@
         <v-card-title class="tw:bg-secondary-dark tw:dark:bg-primary-dark! tw:mb-3!">
           <div class="tw:flex tw:justify-between tw:items-center">
             <div class="tw:invisible">
-              <v-btn icon variant="plain" size="x-small" @click="dialogOpen = false">
+              <v-btn icon variant="plain" size="x-small" @click="deleteDialogOpen = false">
                 <icon-close class="tw:text-[18px] tw:text-white!" />
               </v-btn>
             </div>
             <div class="tw:text-[14px]! tw:text-white">حذف کاربر</div>
             <div>
-              <v-btn icon variant="plain" size="x-small" @click="dialogOpen = false">
+              <v-btn icon variant="plain" size="x-small" @click="deleteDialogOpen = false">
                 <icon-close class="tw:text-[18px] tw:text-white!" />
               </v-btn>
             </div>
@@ -462,9 +483,6 @@
                   >
                   <template #label>
                     <span class="tw:text-[12px]">نقش‌ها</span>
-                    <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]">
-                      (الزامی)
-                    </span>
                   </template>
                 </v-autocomplete>
               </v-col>
@@ -556,12 +574,12 @@
 
 <script setup lang="ts">
 import { useUserStore } from "~/store/user";
-import { useDeopdownStore } from "~/store/dropdown";
+import { useDropdownStore } from "~/store/dropdown";
 import { useHandlerStore } from "~/store/handler";
 import { useDisplay } from "vuetify";
 
 const userStore = useUserStore();
-const dropdownStore = useDeopdownStore();
+const dropdownStore = useDropdownStore();
 const handlerStore = useHandlerStore();
 const { mobile } = useDisplay();
 const isMobile = computed(() => mobile.value);
@@ -582,7 +600,7 @@ const totalItems = computed(() => userStore.userListMeta?.total ?? 0);
 // ─── Search & Filters ──
 const query = ref<string>("");
 const selectedRole = ref<string | null>(null);
-const selectedStatus = ref<null>(null);
+const selectedStatus = ref<string | null>(null);
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
 
 const onSearchChange = () => {
@@ -620,10 +638,10 @@ const tableHeaders = [
   },
   { title: "موبایل", key: "phone", sortable: false, align: "center" as const },
   { title: "ایمیل", key: "email", sortable: false, align: "center" as const },
-  { title: "کد ملی", key: "email", sortable: false, align: "center" as const },
+  { title: "کد ملی", key: "nationalId", sortable: false, align: "center" as const },
   {
     title: "تاریخ تولد",
-    key: "email",
+    key: "birthDate",
     sortable: false,
     align: "center" as const,
   },
@@ -703,7 +721,9 @@ const confirmDelete = (item: any) => {
 };
 
 const onDeleteConfirm = () => {
-  userStore.deleteUser(deleteTarget.value.id).then(() => {
+  if (!deleteTarget.value) return;
+  userStore.deleteUser(deleteTarget.value.id).then((ok) => {
+    if (!ok) return;
     deleteDialogOpen.value = false;
     deleteTarget.value = null;
     loadUsers();
@@ -728,10 +748,15 @@ const onResetPasswordConfirm = () => {
     handlerStore.setError("لطفا رمز عبور جدید را وارد کنید.");
     return;
   }
+  if (newPassword.value.length < 8) {
+    handlerStore.setError("رمز عبور جدید باید حداقل ۸ کاراکتر باشد.");
+    return;
+  }
 
   userStore
     .resetPassword(resetPasswordTarget.value.id, newPassword.value)
-    .then(() => {
+    .then((ok) => {
+      if (!ok) return;
       resetPasswordDialogOpen.value = false;
       resetPasswordTarget.value = null;
       newPassword.value = "";
@@ -911,6 +936,20 @@ const onDialogSubmit = () => {
     handlerStore.setError("لطفا تمام فیلدهای الزامی را پر کنید.");
     return;
   }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(form.email).trim())) {
+    handlerStore.setError("فرمت ایمیل معتبر نیست.");
+    return;
+  }
+  if (form.nationalId && String(form.nationalId).trim().length !== 10) {
+    handlerStore.setError("کد ملی باید دقیقاً ۱۰ رقم باشد.");
+    return;
+  }
+  if (dialogMode.value === "create") {
+    if (!form.password || String(form.password).length < 8) {
+      handlerStore.setError("رمز عبور باید حداقل ۸ کاراکتر باشد.");
+      return;
+    }
+  }
   formRef.value!.validate().then(({ valid }: { valid: boolean }) => {
     if (!valid) return;
 
@@ -918,19 +957,21 @@ const onDialogSubmit = () => {
       fullName: form.fullName,
       phone: form.phone,
       email: form.email,
-      birthDate: form.birthDate,
-      nationalId: form.nationalId,
+      birthDate: form.birthDate || null,
+      nationalId: form.nationalId ? String(form.nationalId).trim() : null,
       roles: form.roles,
     };
 
     if (dialogMode.value === "create") {
       payload.password = form.password;
-      userStore.createUser(payload).then(() => {
+      userStore.createUser(payload).then((ok) => {
+        if (!ok) return;
         dialogOpen.value = false;
         loadUsers();
       });
     } else {
-      userStore.updateUser(editingId.value!, payload).then(() => {
+      userStore.updateUser(editingId.value!, payload).then((ok) => {
+        if (!ok) return;
         dialogOpen.value = false;
         loadUsers();
       });
@@ -940,9 +981,13 @@ const onDialogSubmit = () => {
 
 // ─── Init ──
 onMounted(() => {
+  if (!hasPermission("users.view")) return;
   loadUsers();
   if (dropdownStore.roles.length === 0) {
     dropdownStore.getRoles();
+  }
+  if (dropdownStore.userStatuses.length === 0) {
+    dropdownStore.getUserStatuses();
   }
 });
 </script>

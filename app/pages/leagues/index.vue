@@ -13,15 +13,8 @@
       </v-col>
     </v-row>
     <v-row v-else>
-      <!-- ── Cards side (8 cols) ── -->
-      <v-col
-        cols="12"
-        :md="
-          !hasPermission('leagues.create') && !hasPermission('leagues.update')
-            ? 12
-            : 8
-        "
-      >
+      <!-- ── Cards side ── -->
+      <v-col cols="12" :md="showSideForm ? 8 : 12">
         <!-- ── Toolbar card ── -->
         <v-card class="tw:rounded-xl! tw:mb-4!">
           <v-card-text>
@@ -49,7 +42,7 @@
               <v-col cols="6" sm="2" lg="3" xl="3">
                 <v-select
                   v-model="selectedStatus"
-                  :items="LEAGUE_STATUS_OPTIONS"
+                  :items="leagueStatusItems"
                   item-title="label"
                   item-value="value"
                   variant="outlined"
@@ -109,9 +102,9 @@
               <v-col cols="12" sm="3" md="2" lg="3" xl="3">
                 <v-select
                   v-model="selectedAgeCategoryId"
-                  :items="ageCategoryStore.ageCategoryList"
-                  item-title="name"
-                  item-value="id"
+                  :items="dropdownStore.ageCategoriesResult"
+                  item-title="label"
+                  item-value="value"
                   variant="outlined"
                   density="compact"
                   hide-details
@@ -190,7 +183,7 @@
                       :color="leagueStatusColor(item.status)"
                       class="tw:shrink-0!"
                     >
-                        {{ leagueStatusLabel(item.status) }}
+                      {{ leagueStatusLabel(item.status, leagueStatusItems) }}
                     </v-chip>
                   </div>
 
@@ -232,9 +225,23 @@
                 </div>
               </div>
               <div
-                class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]! tw:mt-2!"
+                class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-2 tw:gap-y-1 tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]! tw:mt-2!"
               >
-                مهلت ثبت ترکیب: {{ item.rosterDeadline ?? "—" }}
+                <span>مهلت ثبت ترکیب: {{ item.rosterDeadline ?? "—" }}</span>
+                <template v-if="item.minBirthDate">
+                  <span>|</span>
+                  <span>حداقل تاریخ تولد: {{ item.minBirthDate }}</span>
+                </template>
+                <template v-if="item.format">
+                  <span>|</span>
+                  <span>ساختار: {{ formatLabel(item.format) }}</span>
+                </template>
+              </div>
+              <div
+                v-if="item.description"
+                class="tw:text-color-lighter tw:text-[12px]! tw:mt-2! tw:line-clamp-2"
+              >
+                {{ item.description }}
               </div>
 
               <div class="tw:flex tw:justify-end tw:mt-4!">
@@ -302,7 +309,7 @@
                   </v-tooltip>
 
                   <v-tooltip
-                    v-if="hasPermission('leagues.update')"
+                    v-if="hasPermission('leagues.update') || hasPermission('leagues.view')"
                     location="top"
                   >
                     <template #activator="{ props }">
@@ -311,14 +318,19 @@
                         size="small"
                         variant="text"
                         rounded="0"
-                        class="tw:min-w-2!
-"
+                        class="tw:min-w-2!"
                         @click="openEdit(item.id)"
                       >
-                        <icon-edit-box class="tw:text-[16px]" />
+                        <icon-edit-box
+                          v-if="hasPermission('leagues.update')"
+                          class="tw:text-[16px]"
+                        />
+                        <icon-view v-else class="tw:text-[16px]" />
                       </v-btn>
                     </template>
-                    <span class="tw:text-xs tw:p-2">ویرایش</span>
+                    <span class="tw:text-xs tw:p-2">{{
+                      hasPermission("leagues.update") ? "ویرایش" : "مشاهده جزئیات و ساختار"
+                    }}</span>
                   </v-tooltip>
 
                   <v-tooltip
@@ -361,7 +373,7 @@
       <v-col
         cols="12"
         md="4"
-        v-if="hasPermission('leagues.create') || (hasPermission('leagues.update') && editingId)"
+        v-if="showSideForm"
       >
         <v-card class="tw:rounded-xl!">
           <v-card-title
@@ -370,11 +382,19 @@
           >
             <div class="tw:flex tw:items-center tw:gap-1">
               <icon-plus v-if="!editingId" class="tw:text-[20px]" />
-              <icon-edit-box v-else class="tw:text-[20px]" />
-              <span>{{ editingId ? "ویرایش دوره" : "افزودن دوره" }}</span>
+              <icon-edit-box v-else-if="hasPermission('leagues.update')" class="tw:text-[20px]" />
+              <icon-view v-else class="tw:text-[20px]" />
+              <span>{{
+                !editingId
+                  ? "افزودن دوره"
+                  : hasPermission("leagues.update")
+                    ? "ویرایش دوره"
+                    : "مشاهده دوره"
+              }}</span>
             </div>
 
             <v-btn-toggle
+              v-if="editingId"
               v-model="activeSideTab"
               mandatory
               divided
@@ -413,13 +433,13 @@
                 اطلاعات پایه‌ی دوره پس از ثبت قابل تغییر نیستند و فقط برای مشاهده نمایش داده می‌شوند.
               </v-alert>
               <v-alert
-                v-if="!editingId && !canLoadCategories"
+                v-else
                 type="info"
                 variant="tonal"
                 density="compact"
-                class="tw:text-[12px]!"
+                class="tw:text-[11px]! tw:mb-4!"
               >
-                برای انتخاب رده‌ی سنی به دسترسی مشاهده‌ی رده‌ها یا لیگ‌ها نیاز دارید.
+                در صورت تعیین مهلت ثبت ترکیب معتبر (امروز یا آینده)، وضعیت دوره خودکار «در حال ثبت‌نام» می‌شود؛ در غیر این صورت «غیرفعال» ثبت خواهد شد.
               </v-alert>
               <v-text-field
                 v-if="editingId"
@@ -435,9 +455,9 @@
               <v-select
                 v-else
                 v-model="form.ageCategoryId"
-                :items="ageCategoryStore.ageCategoryList"
-                item-title="name"
-                item-value="id"
+                :items="dropdownStore.ageCategoriesResult"
+                item-title="label"
+                item-value="value"
                 variant="outlined"
                 density="compact"
                 hide-details
@@ -608,6 +628,11 @@
 
               <div class="tw:mt-4! tw:flex tw:gap-2">
                 <v-btn
+                  v-if="
+                    !editingId
+                      ? hasPermission('leagues.create')
+                      : hasPermission('leagues.update')
+                  "
                   block
                   :loading="handlerStore.loadingBtn"
                   :disabled="handlerStore.loadingBtn"
@@ -655,7 +680,7 @@
 
               <v-form v-else>
                 <v-alert
-                  v-if="isFormatLocked"
+                  v-if="formatLockMessage"
                   type="warning"
                   variant="tonal"
                   density="compact"
@@ -766,12 +791,16 @@
                     variant="outlined"
                     density="compact"
                     hide-details
-                    :disabled="isFormatLocked"
+                    :disabled="isFormatLocked || !hasPermission('leagues.update')"
                     class="tw:mt-4!"
                   >
                     <template #label>
                       <span class="tw:text-[12px]">
-                        تعداد صعود‌کننده‌ی هر گروه
+                        {{
+                          formatForm.format === "SINGLE_GROUP_KNOCKOUT"
+                            ? "تعداد کل صعودکننده‌ها"
+                            : "تعداد صعود‌کننده‌ی هر گروه"
+                        }}
                       </span>
                       <span
                         class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"
@@ -783,6 +812,7 @@
                 </template>
 
                 <v-btn
+                  v-if="hasPermission('leagues.update')"
                   block
                   :loading="handlerStore.loadingBtn"
                   :disabled="handlerStore.loadingBtn || isFormatLocked"
@@ -894,30 +924,34 @@
           </div>
         </v-card-title>
         <v-card-text>
-          <div class="tw:text-center tw:text-[14px]! tw:mb-3!">
-            وضعیت فعلی: <span class="tw:font-bold!">{{ leagueStatusLabel(statusTarget?.status) }}</span>
+          <div v-if="statusDialogLoading" class="tw:flex tw:justify-center tw:py-6">
+            <v-progress-circular indeterminate color="primary" />
           </div>
+          <template v-else>
+            <div class="tw:text-center tw:text-[14px]! tw:mb-3!">
+              وضعیت فعلی: <span class="tw:font-bold!">{{ leagueStatusLabel(statusTarget?.status, leagueStatusItems) }}</span>
+            </div>
 
-          <v-select
-            v-model="statusFormValue"
-            :items="statusOptions"
-            item-title="title"
-            item-value="value"
-            item-subtitle="subtitle"
-            item-props="props"
-            variant="outlined"
-            density="compact"
-            hide-details
-            dir="rtl"
-            no-data-text="موردی یافت نشد"
-          >
-            <template #label>
-              <span class="tw:text-[12px]">وضعیت جدید</span>
-            </template>
-          </v-select>
-          <div class="tw:text-[12px] tw:mt-3!">
-            در وضعیت ثبت‌نام، پس از پایان مهلت، دوره به‌صورت خودکار فعال می‌شود، اگر حداقل دو تیم با حداقل یک بازیکن ثبت شده باشند.
-          </div>
+            <v-select
+              v-model="statusFormValue"
+              :items="statusOptions"
+              item-title="title"
+              item-value="value"
+              item-props="props"
+              variant="outlined"
+              density="compact"
+              hide-details
+              dir="rtl"
+              no-data-text="موردی یافت نشد"
+            >
+              <template #label>
+                <span class="tw:text-[12px]">وضعیت جدید</span>
+              </template>
+            </v-select>
+            <div class="tw:text-[12px] tw:mt-3!">
+              در وضعیت در حال ثبت‌نام، پس از پایان مهلت، دوره به‌صورت خودکار فعال می‌شود، اگر حداقل دو تیم با حداقل یک بازیکن ثبت شده باشند.
+            </div>
+          </template>
         </v-card-text>
         <v-card-actions class="tw:justify-end!">
           <v-btn
@@ -949,7 +983,7 @@
 <script setup lang="ts">
 import { useLeagueStore } from "~/store/league";
 import { useHandlerStore } from "~/store/handler";
-import { useDeopdownStore } from "~/store/dropdown";
+import { useDropdownStore } from "~/store/dropdown";
 import { useAgeCategoryStore } from "~/store/ageCategory";
 import {
   LEAGUE_STATUS_OPTIONS,
@@ -959,8 +993,17 @@ import {
 
 const leagueStore = useLeagueStore();
 const handlerStore = useHandlerStore();
-const dropdownStore = useDeopdownStore();
+const dropdownStore = useDropdownStore();
 const ageCategoryStore = useAgeCategoryStore();
+
+const leagueStatusItems = computed(() =>
+  dropdownStore.leagueStatuses.length > 0
+    ? dropdownStore.leagueStatuses
+    : LEAGUE_STATUS_OPTIONS,
+);
+
+const formatLabel = (code: string | null | undefined) =>
+  dropdownStore.leagueFormats.find((f) => f.value === code)?.label ?? code ?? "—";
 
 // ─── Permissions (in-memory session, SUPER_ADMIN bypasses via adminLevel) ──
 const { hasPermission } = usePermission();
@@ -1031,14 +1074,15 @@ const loadLeagues = () => {
 
 // ─── Status change dialog ──
 const statusDialogOpen = ref<boolean>(false);
+const statusDialogLoading = ref<boolean>(false);
 const statusTarget = ref<any>(null);
 const statusFormValue = ref<string | null>(null);
 const statusOptions = computed(() =>
   (statusTarget.value?.statusOptions ?? []).map((option: any) => ({
-    title: leagueStatusLabel(option.status),
+    title: leagueStatusLabel(option.status, leagueStatusItems.value),
     value: option.status,
-    subtitle: option.lock?.message ?? undefined,
     props: {
+      subtitle: option.lock?.message ?? undefined,
       disabled: !!option.lock || option.status === statusTarget.value?.status,
     },
   })),
@@ -1046,9 +1090,11 @@ const statusOptions = computed(() =>
 
 const openStatusDialog = (item: any) => {
   statusDialogOpen.value = true;
+  statusDialogLoading.value = true;
   statusTarget.value = null;
   statusFormValue.value = null;
-  leagueStore.getLeagueById(item.id).then((detail) => {
+  leagueStore.getLeagueById(item.id, { silent: true }).then((detail) => {
+    statusDialogLoading.value = false;
     if (!detail) return;
     statusTarget.value = detail;
     statusFormValue.value = null;
@@ -1090,12 +1136,15 @@ const onDeleteConfirm = () => {
 
 // ─── Create / Edit ──
 const editingId = ref<number | null>(null);
+const showSideForm = computed(
+  () =>
+    hasPermission("leagues.create") ||
+    (editingId.value !== null &&
+      (hasPermission("leagues.update") || hasPermission("leagues.view"))),
+);
 const formRef = ref<any>(null);
 const cutoffPreview = ref<any>(null);
 const showCutoffMissing = ref(false);
-const canLoadCategories = computed(
-  () => hasPermission("age-categories.view") || hasPermission("league-series.view"),
-);
 
 const defaultForm = () => ({
   ageCategoryId: null as number | null,
@@ -1130,7 +1179,9 @@ const isGroupFormat = computed(
 );
 
 const isFormatLocked = computed(
-  () => !!editingId.value && leagueStore.formatDetail?.lock != null,
+  () =>
+    !!editingId.value &&
+    (leagueStore.formatDetail?.lock != null || !hasPermission("leagues.update")),
 );
 
 const formatLockMessage = computed(
@@ -1247,7 +1298,7 @@ const loadCutoffPreview = () => {
   cutoffPreview.value = null;
   showCutoffMissing.value = false;
   if (
-    !hasPermission("age-categories.view") ||
+    (!hasPermission("age-categories.view") && !hasPermission("leagues.view")) ||
     !form.ageCategoryId ||
     !form.seasonId
   ) return;
@@ -1268,7 +1319,12 @@ const onCategoryChange = (value: number | null) => {
   dropdownStore.leagueSeriesResult = [];
   if (value) {
     dropdownStore
-      .getLeagueSeriesDropdown({ ageCategoryId: value, page: 1, pageSize: 100 })
+      .getLeagueSeriesDropdown({
+        ageCategoryId: value,
+        status: "ACTIVE",
+        page: 1,
+        pageSize: 100,
+      })
       .then(() => loadCutoffPreview());
   }
 };
@@ -1277,6 +1333,7 @@ const onSeriesMenuOpen = (isOpen: boolean) => {
   if (isOpen && form.ageCategoryId && !dropdownStore.leagueSeriesResult.length) {
     dropdownStore.getLeagueSeriesDropdown({
       ageCategoryId: form.ageCategoryId,
+      status: "ACTIVE",
       page: 1,
       pageSize: 100,
     });
@@ -1305,13 +1362,6 @@ const openEdit = (id: number) => {
     form.endDate = detail.endDate || "";
     form.rosterDeadline = detail.rosterDeadline || "";
     form.description = detail.description || "";
-    if (form.ageCategoryId) {
-      dropdownStore.getLeagueSeriesDropdown({
-        ageCategoryId: form.ageCategoryId,
-        page: 1,
-        pageSize: 100,
-      });
-    }
   });
 };
 
@@ -1373,7 +1423,10 @@ onMounted(() => {
     selectedSeriesId.value = querySeriesId;
   }
   if (route.query.seasonId) {
-    selectedSeasonId.value = String(route.query.seasonId);
+    const querySeasonId = Number(route.query.seasonId);
+    if (Number.isInteger(querySeasonId) && querySeasonId > 0) {
+      selectedSeasonId.value = querySeasonId;
+    }
   }
 
   const loadInitialLeagues = () => loadLeagues();
@@ -1382,28 +1435,22 @@ onMounted(() => {
   } else {
     loadInitialLeagues();
   }
+  if (dropdownStore.leagueStatuses.length === 0) {
+    dropdownStore.getLeagueStatuses();
+  }
   dropdownStore
     .getLeagueSeriesDropdown({ page: 1, pageSize: 100 })
     .then(() => {
       leagueSeriesFilterItems.value = [...dropdownStore.leagueSeriesResult];
     });
-  // Only the league form needs categories — don't request them (and trigger
-  // a 403) for read-only users.
-  if (
-    canLoadCategories.value &&
-    ageCategoryStore.ageCategoryList.length === 0
-  ) {
-    ageCategoryStore.getAgeCategories({ page: 1, pageSize: 100 });
+  if (dropdownStore.ageCategoriesResult.length === 0) {
+    dropdownStore.getAgeCategoriesDropdown();
   }
-
-  // Format options are only needed by the side form.
-  if (hasPermission("leagues.create") || hasPermission("leagues.update")) {
-    if (dropdownStore.leagueFormats.length === 0) {
-      dropdownStore.getLeagueFormats();
-    }
-    if (dropdownStore.groupRoundTypes.length === 0) {
-      dropdownStore.getGroupRoundTypes();
-    }
+  if (dropdownStore.leagueFormats.length === 0) {
+    dropdownStore.getLeagueFormats();
+  }
+  if (dropdownStore.groupRoundTypes.length === 0) {
+    dropdownStore.getGroupRoundTypes();
   }
 
   if (route.query.editLeagueId) {

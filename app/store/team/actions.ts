@@ -53,7 +53,7 @@ state.loading.value = false
   };
 
   // POST /admin/teams — verifyPermission("teams.create")
-  const createTeam = (value: any) => {
+  const createTeam = (value: any): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -61,11 +61,13 @@ state.loading.value = false
       .post("/admin/teams", value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
@@ -73,7 +75,7 @@ state.loading.value = false
   };
 
   // PUT /admin/teams/:teamId — verifyPermission("teams.update")
-  const updateTeam = (id: number | string, value: any) => {
+  const updateTeam = (id: number | string, value: any): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -81,11 +83,13 @@ state.loading.value = false
       .put(`/admin/teams/${id}`, value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
@@ -93,7 +97,7 @@ state.loading.value = false
   };
 
   // DELETE /admin/teams/:teamId — verifyPermission("teams.delete")
-  const deleteTeam = (id: number | string) => {
+  const deleteTeam = (id: number | string): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -101,11 +105,13 @@ state.loading.value = false
       .delete(`/admin/teams/${id}`)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
@@ -113,7 +119,7 @@ state.loading.value = false
   };
 
   // POST /admin/teams/:teamId/restore — verifyPermission("teams.restore")
-  const restoreTeam = (id: number | string) => {
+  const restoreTeam = (id: number | string): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -121,11 +127,13 @@ state.loading.value = false
       .post(`/admin/teams/${id}/restore`)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
@@ -153,14 +161,12 @@ state.loading.value = false
         handlerStore.setError(message);
       })
       .finally(() => {
-        setTimeout(() => {
-          state.rosterLoading.value = false;
-        }, 2000);
+        state.rosterLoading.value = false;
       });
   };
 
   // POST /admin/teams/:teamId/roster — verifyPermission("roster.create")
-  const addRosterMember = (teamId: number | string, value: any) => {
+  const addRosterMember = (teamId: number | string, value: any): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -168,11 +174,13 @@ state.loading.value = false
       .post(`/admin/teams/${teamId}/roster`, value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
@@ -184,7 +192,7 @@ state.loading.value = false
     teamId: number | string,
     memberId: number | string,
     value: any
-  ) => {
+  ): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -192,11 +200,13 @@ state.loading.value = false
       .put(`/admin/teams/${teamId}/roster/${memberId}`, value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
@@ -204,12 +214,11 @@ state.loading.value = false
   };
 
   // DELETE /admin/teams/:teamId/roster/:memberId — verifyPermission("roster.delete")
-  // removeRosterMemberSchema validates the request body (e.g. removal reason)
   const removeRosterMember = (
     teamId: number | string,
     memberId: number | string,
     value?: any
-  ) => {
+  ): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -217,11 +226,13 @@ state.loading.value = false
       .delete(`/admin/teams/${teamId}/roster/${memberId}`, { data: value })
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;

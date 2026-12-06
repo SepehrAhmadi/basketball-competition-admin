@@ -33,14 +33,18 @@ export function useLeagueActions(state: StateType) {
   };
 
   // GET /admin/league-editions/:editionId — verifyPermission("leagues.view")
-  const getLeagueById = (id: number | string) => {
+  const getLeagueById = (
+    id: number | string,
+    options?: { silent?: boolean },
+  ) => {
     const axios = useApi();
-    state.loading.value = true;
+    const silent = options?.silent === true;
+    if (!silent) state.loading.value = true;
 
     return axios
       .get(`/admin/league-editions/${id}`)
       .then((res) => {
-        state.leagueDetail.value = res.data.data;
+        if (!silent) state.leagueDetail.value = res.data.data;
         return res.data.data;
       })
       .catch((err) => {
@@ -50,7 +54,7 @@ export function useLeagueActions(state: StateType) {
         return null;
       })
       .finally(() => {
-        state.loading.value = false;
+        if (!silent) state.loading.value = false;
       });
   };
 
@@ -148,23 +152,29 @@ export function useLeagueActions(state: StateType) {
   // ─── League format ────────────────────────────────────────────────────────
 
   // GET /admin/league-editions/:editionId/format returns { edition, lock }.
+  let latestFormatRequest = 0;
   const getLeagueFormat = (id: number | string) => {
     const axios = useApi();
+    const requestId = ++latestFormatRequest;
     state.formatLoading.value = true;
 
     return axios
       .get(`/admin/league-editions/${id}/format`)
       .then((res) => {
+        if (requestId !== latestFormatRequest) return null;
         state.formatDetail.value = res.data.data;
         return res.data.data;
       })
       .catch((err) => {
         console.log(err);
+        if (requestId !== latestFormatRequest) return null;
         handlerStore.setError(errorMessage(err));
         return null;
       })
       .finally(() => {
-        state.formatLoading.value = false;
+        if (requestId === latestFormatRequest) {
+          state.formatLoading.value = false;
+        }
       });
   };
 
@@ -204,6 +214,7 @@ export function useLeagueActions(state: StateType) {
       .then((res) => {
         const data = res.data.data;
         state.leagueTeamList.value = data.items ?? data;
+        state.registerLock.value = data.registerLock ?? null;
         state.leagueTeamMeta.value = data.meta ?? {
           total: data.total,
           page: data.page,
@@ -295,15 +306,31 @@ export function useLeagueActions(state: StateType) {
   const getRosterCandidates = (
     leagueId: number | string,
     leagueTeamId: number,
-  ): Promise<any[]> => {
+    params?: { page?: number; pageSize?: number; role?: string; search?: string },
+  ): Promise<{
+    items: any[];
+    total: number;
+    page: number;
+    pageSize: number;
+    rosterLock: any;
+  }> => {
     const axios = useApi();
 
     return axios
       .get(
         `/admin/league-editions/${leagueId}/teams/${leagueTeamId}/members/candidates`,
-        { params: { page: 1, pageSize: 100 } },
+        { params: { page: 1, pageSize: 20, ...(params ?? {}) } },
       )
-      .then((res) => res.data.data.items ?? res.data.data)
+      .then((res) => {
+        const data = res.data.data;
+        return {
+          items: data.items ?? [],
+          total: data.total ?? 0,
+          page: data.page ?? 1,
+          pageSize: data.pageSize ?? 20,
+          rosterLock: data.rosterLock ?? null,
+        };
+      })
       .catch((err) => {
         console.log(err);
         handlerStore.setError(errorMessage(err));
@@ -315,14 +342,20 @@ export function useLeagueActions(state: StateType) {
   const getLeagueMembers = (
     leagueId: number | string,
     leagueTeamId: number,
-  ): Promise<any[]> => {
+  ): Promise<{ items: any[]; rosterLock: any }> => {
     const axios = useApi();
 
     return axios
       .get(`/admin/league-editions/${leagueId}/teams/${leagueTeamId}/members`, {
         params: { page: 1, pageSize: 100 },
       })
-      .then((res) => res.data.data.items ?? res.data.data)
+      .then((res) => {
+        const data = res.data.data;
+        return {
+          items: data.items ?? [],
+          rosterLock: data.rosterLock ?? null,
+        };
+      })
       .catch((err) => {
         console.log(err);
         handlerStore.setError(errorMessage(err));
@@ -344,12 +377,12 @@ export function useLeagueActions(state: StateType) {
       })
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
-        return true;
+        return res.data.data ?? true;
       })
       .catch((err) => {
         console.log(err);
         handlerStore.setError(errorMessage(err));
-        return false;
+        return null;
       });
   };
 

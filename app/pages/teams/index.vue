@@ -33,7 +33,6 @@
                   density="compact"
                   hide-details
                   dir="rtl"
-                  :disabled="selectedOrgId === null"
                   @update:model-value="onSearchChange"
                 >
                   <template #label>
@@ -69,7 +68,7 @@
               <v-col cols="6" md="3" xl="2">
                 <v-select
                   v-model="selectedStatus"
-                  :items="dropdownStore.teamStatuses"
+                  :items="dropdownStore.teamFilterStatuses"
                   item-title="label"
                   item-value="value"
                   variant="outlined"
@@ -77,7 +76,6 @@
                   hide-details
                   clearable
                   dir="rtl"
-                  :disabled="selectedOrgId === null"
                   @update:model-value="onFilterChange"
                 >
                   <template #label>
@@ -104,11 +102,10 @@
           </v-col>
         </v-row>
 
-        <!-- ── Table / placeholder ── -->
+        <!-- ── Table ── -->
         <v-row>
           <v-col cols="12">
             <GeneralDataTable
-              v-if="selectedOrgId !== null"
               v-model:page="page"
               v-model:items-per-page="pageSize"
               :items="teamStore.teamList"
@@ -131,7 +128,6 @@
                     <div class="tw:flex tw:justify-center">
                       <v-avatar
                         size="34"
-                        
                         class="tw:bg-gray-100! tw:dark:bg-gray-700! tw:rounded-sm!"
                       >
                         <v-img
@@ -150,8 +146,15 @@
 
                   <!-- نام -->
                   <td>
+                    <div class="tw:flex tw:flex-col tw:items-center tw:gap-1 tw:text-nowrap!">
+                      <span>{{ item.name }}</span>
+                    </div>
+                  </td>
+
+                  <!-- سازمان -->
+                  <td>
                     <div class="tw:flex tw:justify-center tw:text-nowrap!">
-                      {{ item.name }}
+                      {{ item.organization?.name ?? "—" }}
                     </div>
                   </td>
 
@@ -179,7 +182,10 @@
                   <td>
                     <div class="tw:flex tw:justify-center tw:items-center">
                       <v-tooltip
-                        v-if="hasPermission('roster.view')"
+                        v-if="
+                          item.status !== 'DELETED' &&
+                          hasPermission('roster.view')
+                        "
                         location="top"
                       >
                         <template #activator="{ props }">
@@ -199,7 +205,10 @@
                       </v-tooltip>
 
                       <v-tooltip
-                        v-if="hasPermission('teams.update')"
+                        v-if="
+                          item.status !== 'DELETED' &&
+                          hasPermission('teams.update')
+                        "
                         location="top"
                       >
                         <template #activator="{ props }">
@@ -242,95 +251,40 @@
                       </v-tooltip>
 
                       <v-tooltip
-                        v-if="hasPermission('teams.delete')"
+                        v-if="
+                          item.status !== 'DELETED' &&
+                          hasPermission('teams.delete')
+                        "
                         location="top"
                       >
                         <template #activator="{ props }">
-                          <v-btn
-                            v-bind="props"
-                            size="x-small"
-                            variant="plain"
-                            rounded="pill"
-                            @click="confirmDelete(item)"
-                          >
-                            <icon-trash
-                              class="tw:text-color-lighter tw:text-[21px]"
-                            />
-                          </v-btn>
+                          <span v-bind="props">
+                            <v-btn
+                              size="x-small"
+                              variant="plain"
+                              rounded="pill"
+                              :disabled="!!item.lock"
+                              @click="confirmDelete(item)"
+                            >
+                              <icon-trash
+                                class="tw:text-color-lighter tw:text-[21px]"
+                              />
+                            </v-btn>
+                          </span>
                         </template>
-                        <span class="tw:text-xs tw:p-2">حذف</span>
+                        <span class="tw:text-xs tw:p-2">{{
+                          item.lock?.message ?? "حذف"
+                        }}</span>
                       </v-tooltip>
                     </div>
                   </td>
                 </tr>
               </template>
             </GeneralDataTable>
-
-            <v-card v-else class="tw:rounded-xl!">
-              <v-card-text
-                class="tw:flex tw:justify-center tw:py-16! tw:text-color-lighter tw:text-[14px]"
-              >
-                برای مشاهده لیست، ابتدا باشگاه را انتخاب کنید.
-              </v-card-text>
-            </v-card>
           </v-col>
         </v-row>
       </v-col>
     </v-row>
-
-    <!-- ─── Organization Picker Dialog ─── -->
-    <v-dialog
-      v-model="orgDialogOpen"
-      persistent
-      max-width="430"
-      dir="rtl"
-      class="blur-dialog"
-    >
-      <v-card rounded="lg">
-        <v-card-title
-          class="tw:bg-secondary-dark tw:dark:bg-primary-dark! tw:mb-3!"
-        >
-          <div class="tw:flex tw:justify-center tw:items-center tw:pt-1!">
-            <div class="tw:text-[14px]! tw:text-white">انتخاب سازمان</div>
-          </div>
-        </v-card-title>
-
-        <v-card-text>
-          <div class="tw:text-[13px] tw:text-color-lighter tw:mb-5! text-center">
-            برای مشاهده لیست تیم‌ها، ابتدا باشگاه مورد نظر را انتخاب کنید.
-          </div>
-          <v-select
-            v-model="orgChoice"
-            :items="dropdownStore.organizationsResult"
-            item-title="label"
-            item-value="value"
-            variant="outlined"
-            density="compact"
-            hide-details
-            dir="rtl"
-            no-data-text="موردی یافت نشد"
-          >
-            <template #label>
-              <span class="tw:text-[12px]">باشگاه / سازمان</span>
-              <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]">
-                (الزامی)
-              </span>
-            </template>
-          </v-select>
-        </v-card-text>
-
-        <v-card-actions class="tw:justify-end! tw:px-4! tw:pb-4!">
-          <v-btn
-            class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md! tw:px-4!"
-            :disabled="!orgChoice"
-            @click="confirmOrg"
-          >
-            <icon-check class="tw:text-[18px]" />
-            <span class="tw:mr-1! tw:text-[12px]! tw:px-2!">تایید</span>
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
 
     <!-- ─── Delete Confirm Dialog ─── -->
     <v-dialog
@@ -494,12 +448,36 @@
           <v-form v-else ref="formRef">
             <v-row>
               <v-col cols="12">
+                <v-select
+                  v-model="form.organizationId"
+                  :items="dropdownStore.organizationsResult"
+                  item-title="label"
+                  item-value="value"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  dir="rtl"
+                  no-data-text="موردی یافت نشد"
+                  :rules="[(v: number | null) => !!v || '']"
+                >
+                  <template #label>
+                    <span class="tw:text-[12px]">باشگاه / سازمان</span>
+                    <span
+                      class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"
+                    >
+                      (الزامی)
+                    </span>
+                  </template>
+                </v-select>
+              </v-col>
+
+              <v-col cols="12">
                 <v-text-field
                   v-model="form.name"
                   variant="outlined"
                   density="compact"
                   hide-details
-                  :rules="[(v: string) => !!v || '']"
+                  :rules="[(v: string) => (!!v && v.trim().length >= 2) || '']"
                 >
                   <template #label>
                     <span class="tw:text-[12px]">نام تیم</span>
@@ -525,6 +503,7 @@
                     v-model="form.foundedDate"
                     id="foundedDate"
                     simple
+                    clearable
                     placeholder="تاریخ تاسیس"
                     format="jYYYY/jMM/jDD"
                     display-format="jYYYY/jMM/jDD"
@@ -577,11 +556,11 @@
 
 <script setup lang="ts">
 import { useTeamStore } from "~/store/team";
-import { useDeopdownStore } from "~/store/dropdown";
+import { useDropdownStore } from "~/store/dropdown";
 import { useHandlerStore } from "~/store/handler";
 
 const teamStore = useTeamStore();
-const dropdownStore = useDeopdownStore();
+const dropdownStore = useDropdownStore();
 const handlerStore = useHandlerStore();
 
 // ─── Permissions ──
@@ -592,38 +571,11 @@ watchEffect(() => {
   setPageTitle("مدیریت تیم‌ها");
 });
 
-// ─── Organization selection ──
-// The dialog opens on every mount — the chosen org is never persisted.
-const orgDialogOpen = ref<boolean>(false);
-const orgChoice = ref<number | null>(null);
+// ─── Organization filter (optional) ──
 const selectedOrgId = ref<number | null>(null);
 
-const confirmOrg = () => {
-  if (!orgChoice.value) {
-    handlerStore.setError("لطفا باشگاه مورد نظر را انتخاب کنید.");
-    return;
-  }
-
-  selectedOrgId.value = orgChoice.value;
-  orgDialogOpen.value = false;
+const onOrgChange = () => {
   page.value = 1;
-  query.value = "";
-  selectedStatus.value = null;
-  loadTeams();
-};
-
-// Clearing the toolbar select re-opens the dialog.
-const onOrgChange = (value: number | null) => {
-  if (value === null || value === undefined) {
-    selectedOrgId.value = null;
-    orgChoice.value = null;
-    orgDialogOpen.value = true;
-    return;
-  }
-
-  page.value = 1;
-  query.value = "";
-  selectedStatus.value = null;
   loadTeams();
 };
 
@@ -662,6 +614,12 @@ const tableHeaders = [
   { title: "لوگو", key: "logoUrl", sortable: false, align: "center" as const },
   { title: "نام", key: "name", sortable: false, align: "center" as const },
   {
+    title: "باشگاه / سازمان",
+    key: "organization",
+    sortable: false,
+    align: "center" as const,
+  },
+  {
     title: "تاریخ تاسیس",
     key: "foundedDate",
     sortable: false,
@@ -691,11 +649,9 @@ const getStatusLabel = (status: string): { label: string; color: string } => {
   return map[status] ?? { label: status, color: "default" };
 };
 
-const canRestore = (status: string) =>
-  status === "DELETED" || status === "INACTIVE";
+const canRestore = (status: string) => status === "DELETED";
 
 // ─── Data Loading ──
-// Local flag — the store keeps `loading` on for an extra 2s after a fetch.
 const listLoading = ref<boolean>(false);
 
 // Key of the options used for the most recent fetch — used to drop the
@@ -703,15 +659,15 @@ const listLoading = ref<boolean>(false);
 let lastLoadedKey = `${page.value}:${pageSize.value}`;
 
 const loadTeams = () => {
-  if (selectedOrgId.value === null) return;
+  if (!hasPermission("teams.view")) return;
 
   lastLoadedKey = `${page.value}:${pageSize.value}`;
 
   const params: Record<string, any> = {
-    organizationId: selectedOrgId.value,
     page: page.value,
     pageSize: pageSize.value,
   };
+  if (selectedOrgId.value !== null) params.organizationId = selectedOrgId.value;
   if (query.value) params.search = query.value;
   if (selectedStatus.value) params.status = selectedStatus.value;
 
@@ -740,12 +696,14 @@ const deleteDialogOpen = ref<boolean>(false);
 const deleteTarget = ref<any>(null);
 
 const confirmDelete = (item: any) => {
+  if (item.lock) return;
   deleteTarget.value = item;
   deleteDialogOpen.value = true;
 };
 
 const onDeleteConfirm = () => {
-  teamStore.deleteTeam(deleteTarget.value.id).then(() => {
+  teamStore.deleteTeam(deleteTarget.value.id).then((ok) => {
+    if (!ok) return;
     deleteDialogOpen.value = false;
     deleteTarget.value = null;
     loadTeams();
@@ -762,7 +720,8 @@ const confirmRestore = (item: any) => {
 };
 
 const onRestoreConfirm = () => {
-  teamStore.restoreTeam(restoreTarget.value.id).then(() => {
+  teamStore.restoreTeam(restoreTarget.value.id).then((ok) => {
+    if (!ok) return;
     restoreDialogOpen.value = false;
     restoreTarget.value = null;
     loadTeams();
@@ -777,6 +736,7 @@ const formRef = ref<any>(null);
 const detailLoading = ref<boolean>(false);
 
 const defaultForm = () => ({
+  organizationId: selectedOrgId.value as number | null,
   name: "",
   foundedDate: "",
   isActive: true,
@@ -787,10 +747,6 @@ const resetForm = () => {
 };
 
 const openCreateDialog = () => {
-  if (selectedOrgId.value === null) {
-    handlerStore.setError("ابتدا باشگاه مورد نظر را انتخاب کنید.");
-    return;
-  }
   dialogMode.value = "create";
   editingId.value = null;
   resetForm();
@@ -809,6 +765,8 @@ const openEditDialog = (id: number) => {
     .then(() => {
       const detail = teamStore.teamDetail;
       if (detail) {
+        form.organizationId =
+          detail.organizationId ?? detail.organization?.id ?? null;
         form.name = detail.name || "";
         form.foundedDate = detail.foundedDate || "";
         form.isActive = detail.status === "ACTIVE";
@@ -820,8 +778,13 @@ const openEditDialog = (id: number) => {
 };
 
 const onDialogSubmit = () => {
-  if (!form.name) {
-    handlerStore.setError("لطفا تمام فیلدهای الزامی را پر کنید.");
+  const trimmedName = form.name.trim();
+  if (trimmedName.length < 2) {
+    handlerStore.setError("نام تیم باید حداقل ۲ کاراکتر باشد.");
+    return;
+  }
+  if (!form.organizationId) {
+    handlerStore.setError("لطفا باشگاه / سازمان را انتخاب کنید.");
     return;
   }
 
@@ -829,20 +792,22 @@ const onDialogSubmit = () => {
     if (!valid) return;
 
     const payload: Record<string, any> = {
-      organizationId: selectedOrgId.value,
-      name: form.name,
+      organizationId: form.organizationId,
+      name: trimmedName,
       status: form.isActive ? "ACTIVE" : "INACTIVE",
+      foundedDate: form.foundedDate || null,
     };
-    if (form.foundedDate) payload.foundedDate = form.foundedDate;
 
     if (dialogMode.value === "create") {
-      teamStore.createTeam(payload).then(() => {
+      teamStore.createTeam(payload).then((ok) => {
+        if (!ok) return;
         loadTeams();
         dialogOpen.value = false;
         resetForm();
       });
     } else {
-      teamStore.updateTeam(editingId.value!, payload).then(() => {
+      teamStore.updateTeam(editingId.value!, payload).then((ok) => {
+        if (!ok) return;
         loadTeams();
         dialogOpen.value = false;
         resetForm();
@@ -853,14 +818,12 @@ const onDialogSubmit = () => {
 
 // ─── Init ──
 onMounted(() => {
+  if (!hasPermission("teams.view")) return;
   if (dropdownStore.organizationsResult.length === 0)
     dropdownStore.getOrganizationDropdown();
-  if (dropdownStore.teamStatuses.length === 0)
-    dropdownStore.getTeamStatuses();
+  if (dropdownStore.teamFilterStatuses.length === 0)
+    dropdownStore.getTeamStatuses(true);
 
-  // Always ask for the organization — nothing is persisted across visits.
-  orgChoice.value = null;
-  selectedOrgId.value = null;
-  orgDialogOpen.value = true;
+  loadTeams();
 });
 </script>

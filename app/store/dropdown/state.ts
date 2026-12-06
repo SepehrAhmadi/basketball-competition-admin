@@ -1,30 +1,54 @@
 import { ref } from "vue";
 
+export type SelectOption<V = string> = {
+  value: V;
+  label: string;
+};
+
 export function useDropdownState() {
-  const unitsResult = ref<any[]>([]);
-  const packagingsResult = ref<any[]>([]);
-  const companiesResult = ref<any[]>([]);
-  const brandsResult = ref<any[]>([]);
-  const productsResult = ref<any[]>([]);
-  const categoriesResult = ref<any[]>([]);
-  const companyTypeResult = ref<any[]>([]);
-  const paymentStatusResult = ref<any[]>([]);
-  const usersResult = ref<any[]>([]);
-  const roles = ref<{ value: string; label: string }[]>([]);
-  const organizationStatuses = ref<{ value: string; label: string }[]>([]);
-  const seasonsResult = ref<{ value: string; label: string }[]>([]);
+  const usersResult = ref<
+    { value: number; label: string; roles: string[] }[]
+  >([]);
+  const rosterUsersResult = ref<
+    { value: number; label: string; roles: string[] }[]
+  >([]);
+  const roles = ref<SelectOption[]>([]);
+  const userStatuses = ref<SelectOption[]>([]);
+  const seasonStatuses = ref<SelectOption[]>([]);
+  const leagueSeriesStatuses = ref<SelectOption[]>([]);
+  const leagueStatuses = ref<SelectOption[]>([]);
+  const teamMemberRoles = ref<SelectOption[]>([]);
+  const organizationStatuses = ref<SelectOption[]>([]);
+  const organizationFilterStatuses = ref<SelectOption[]>([]);
+  const teamStatuses = ref<SelectOption[]>([]);
+  const teamFilterStatuses = ref<SelectOption[]>([]);
+  const seasonsResult = ref<
+    { value: number; label: string; isActive?: boolean }[]
+  >([]);
+  const ageCategoriesResult = ref<{ value: number; label: string }[]>([]);
   const organizationsResult = ref<
     { value: number; label: string; status?: string }[]
   >([]);
   const leaguesResult = ref<
-    { value: number; label: string; status?: string }[]
+    {
+      value: number;
+      label: string;
+      status?: string;
+      seasonId?: number;
+      ageCategoryId?: number;
+      seriesId?: number;
+    }[]
   >([]);
   const leagueSeriesResult = ref<
-    { value: number; label: string; ageCategoryId: number }[]
+    {
+      value: number;
+      label: string;
+      ageCategoryId: number;
+      status?: "ACTIVE" | "INACTIVE";
+    }[]
   >([]);
-  const teamStatuses = ref<{ value: string; label: string }[]>([]);
-  const leagueFormats = ref<{ value: string; label: string }[]>([]);
-  const groupRoundTypes = ref<{ value: string; label: string }[]>([]);
+  const leagueFormats = ref<SelectOption[]>([]);
+  const groupRoundTypes = ref<SelectOption[]>([]);
   const leagueGroupsResult = ref<{ value: number; label: string }[]>([]);
   const leagueTeamsResult = ref<
     {
@@ -34,25 +58,26 @@ export function useDropdownState() {
       groupId: number | null;
     }[]
   >([]);
-  const gameStatuses = ref<{ value: string; label: string }[]>([]);
+  const gameStatuses = ref<SelectOption[]>([]);
 
   return {
-    unitsResult,
-    packagingsResult,
-    companiesResult,
-    brandsResult,
-    productsResult,
-    categoriesResult,
-    companyTypeResult,
-    paymentStatusResult,
     usersResult,
+    rosterUsersResult,
     roles,
+    userStatuses,
+    seasonStatuses,
+    leagueSeriesStatuses,
+    leagueStatuses,
+    teamMemberRoles,
     organizationStatuses,
+    organizationFilterStatuses,
+    teamStatuses,
+    teamFilterStatuses,
     seasonsResult,
+    ageCategoriesResult,
     organizationsResult,
     leaguesResult,
     leagueSeriesResult,
-    teamStatuses,
     leagueFormats,
     groupRoundTypes,
     leagueGroupsResult,
