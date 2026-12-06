@@ -49,7 +49,7 @@
               <v-col cols="6" md="3" xl="2">
                 <v-select
                   v-model="selectedStatus"
-                  :items="dropdownStore.organizationStatuses"
+                  :items="dropdownStore.organizationFilterStatuses"
                   item-title="label"
                   item-value="value"
                   variant="outlined"
@@ -205,7 +205,10 @@
                       </v-tooltip>
 
                       <v-tooltip
-                        v-if="hasPermission('organizations.update')"
+                        v-if="
+                          item.status !== 'DELETED' &&
+                          hasPermission('organizations.update')
+                        "
                         location="top"
                       >
                         <template #activator="{ props }">
@@ -248,7 +251,10 @@
                       </v-tooltip>
 
                       <v-tooltip
-                        v-if="hasPermission('organizations.delete')"
+                        v-if="
+                          item.status !== 'DELETED' &&
+                          hasPermission('organizations.delete')
+                        "
                         location="top"
                       >
                         <template #activator="{ props }">
@@ -339,14 +345,26 @@
                         />
                       </v-avatar>
 
-                      <div class="tw:min-w-0!">
-                        <div
-                          class="tw:text-[13px] tw:font-medium! tw:truncate!"
-                        >
-                          {{ team.name }}
+                      <div class="tw:min-w-0! tw:flex-1">
+                        <div class="tw:flex tw:items-center tw:justify-between tw:gap-1">
+                          <div
+                            class="tw:text-[13px] tw:font-medium! tw:truncate!"
+                          >
+                            {{ team.name }}
+                          </div>
+                          <v-chip
+                            size="x-small"
+                            variant="tonal"
+                            :color="getStatusLabel(team.status).color"
+                          >
+                            {{ getStatusLabel(team.status).label }}
+                          </v-chip>
                         </div>
                         <div class="tw:text-[11px] tw:text-color-lighter">
                           تاریخ تاسیس: {{ team.foundedDate || "—" }}
+                        </div>
+                        <div v-if="team.lock" class="tw:mt-1!">
+                          <AdvisoryChip :advisory="team.lock" />
                         </div>
                       </div>
                     </div>
@@ -569,15 +587,9 @@
                   variant="outlined"
                   density="compact"
                   hide-details
-                  :rules="[(v: string) => !!v || '']"
                 >
                   <template #label>
                     <span class="tw:text-[12px]">شهر</span>
-                    <span
-                      class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"
-                    >
-                      (الزامی)
-                    </span>
                   </template>
                 </v-text-field>
               </v-col>
@@ -588,15 +600,9 @@
                   variant="outlined"
                   density="compact"
                   hide-details
-                  :rules="[(v: string) => !!v || '']"
                 >
                   <template #label>
                     <span class="tw:text-[12px]">تلفن</span>
-                    <span
-                      class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"
-                    >
-                      (الزامی)
-                    </span>
                   </template>
                 </v-text-field>
               </v-col>
@@ -607,15 +613,9 @@
                   variant="outlined"
                   density="compact"
                   hide-details
-                  :rules="[(v: string) => !!v || '']"
                 >
                   <template #label>
                     <span class="tw:text-[12px]">ایمیل</span>
-                    <span
-                      class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"
-                    >
-                      (الزامی)
-                    </span>
                   </template>
                 </v-text-field>
               </v-col>
@@ -817,13 +817,13 @@
 <script setup lang="ts">
 import { useOrganizationStore } from "~/store/organization";
 import { useTeamStore } from "~/store/team";
-import { useDeopdownStore } from "~/store/dropdown";
+import { useDropdownStore } from "~/store/dropdown";
 import { useHandlerStore } from "~/store/handler";
 import { useDisplay } from "vuetify";
 
 const organizationStore = useOrganizationStore();
 const teamStore = useTeamStore();
-const dropdownStore = useDeopdownStore();
+const dropdownStore = useDropdownStore();
 const handlerStore = useHandlerStore();
 const { mobile } = useDisplay();
 const isMobile = computed(() => mobile.value);
@@ -911,8 +911,7 @@ const getStatusLabel = (status: string): { label: string; color: string } => {
   return map[status] ?? { label: status, color: "default" };
 };
 
-const canRestore = (status: string) =>
-  status === "DELETED" || status === "INACTIVE";
+const canRestore = (status: string) => status === "DELETED";
 
 // ─── Data Loading ──
 // Key of the options used for the most recent fetch — used to drop the
@@ -1009,7 +1008,9 @@ const confirmDelete = (item: any) => {
 };
 
 const onDeleteConfirm = () => {
-  organizationStore.deleteOrganization(deleteTarget.value.id).then(() => {
+  if (!deleteTarget.value) return;
+  organizationStore.deleteOrganization(deleteTarget.value.id).then((ok) => {
+    if (!ok) return;
     deleteDialogOpen.value = false;
     deleteTarget.value = null;
     loadOrganizations();
@@ -1026,7 +1027,9 @@ const confirmRestore = (item: any) => {
 };
 
 const onRestoreConfirm = () => {
-  organizationStore.restoreOrganization(restoreTarget.value.id).then(() => {
+  if (!restoreTarget.value) return;
+  organizationStore.restoreOrganization(restoreTarget.value.id).then((ok) => {
+    if (!ok) return;
     restoreDialogOpen.value = false;
     restoreTarget.value = null;
     loadOrganizations();
@@ -1091,32 +1094,39 @@ const openEditDialog = (id: number) => {
 };
 
 const onDialogSubmit = () => {
+  const trimmedName = form.name.trim();
+  if (!trimmedName || !form.managerId) {
+    handlerStore.setError("لطفا نام باشگاه و مدیر باشگاه را وارد کنید.");
+    return;
+  }
+  if (trimmedName.length < 2) {
+    handlerStore.setError("نام باشگاه باید حداقل ۲ کاراکتر باشد.");
+    return;
+  }
   if (
-    !form.name ||
-    !form.city ||
-    !form.phone ||
-    !form.email ||
-    !form.managerId
+    form.email.trim() &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
   ) {
-    handlerStore.setError("لطفا تمام فیلدهای الزامی را پر کنید.");
+    handlerStore.setError("فرمت ایمیل معتبر نیست.");
     return;
   }
 
   formRef.value!.validate().then(({ valid }: { valid: boolean }) => {
     if (!valid) return;
 
-    const payload = {
-      name: form.name,
-      description: form.description,
-      city: form.city,
-      phone: form.phone,
-      email: form.email,
+    const payload: Record<string, any> = {
+      name: trimmedName,
       managerId: form.managerId,
       status: form.isActive ? "ACTIVE" : "INACTIVE",
     };
+    if (form.description.trim()) payload.description = form.description.trim();
+    if (form.city.trim()) payload.city = form.city.trim();
+    if (form.phone.trim()) payload.phone = form.phone.trim();
+    if (form.email.trim()) payload.email = form.email.trim();
 
     if (dialogMode.value === "create") {
-      organizationStore.createOrganization(payload).then(() => {
+      organizationStore.createOrganization(payload).then((ok) => {
+        if (!ok) return;
         loadOrganizations();
         dialogOpen.value = false;
         resetForm();
@@ -1124,7 +1134,8 @@ const onDialogSubmit = () => {
     } else {
       organizationStore
         .updateOrganization(editingId.value!, payload)
-        .then(() => {
+        .then((ok) => {
+          if (!ok) return;
           loadOrganizations();
           dialogOpen.value = false;
           resetForm();
@@ -1135,14 +1146,13 @@ const onDialogSubmit = () => {
 
 // ─── Init ──
 onMounted(() => {
+  if (!hasPermission("organizations.view")) return;
   loadOrganizations();
 
-  if (dropdownStore.usersResult.length === 0) {
-    dropdownStore.getDropdownUsers();
-  }
+  dropdownStore.getDropdownUsers();
 
-  if (dropdownStore.organizationStatuses.length === 0) {
-    dropdownStore.getOrganizationStatuses();
+  if (dropdownStore.organizationFilterStatuses.length === 0) {
+    dropdownStore.getOrganizationStatuses(true);
   }
 });
 </script>

@@ -1,20 +1,25 @@
 <template>
-  <div>
-    <v-row>
-      <!-- ── Cards side (8 cols) ── -->
-      <v-col
-        cols="12"
-        :md="
-          !hasPermission('leagues.create') && !hasPermission('leagues.update')
-            ? 12
-            : 8
-        "
-      >
+  <div dir="rtl">
+    <v-row v-if="!hasPermission('leagues.view')">
+      <v-col cols="12">
+        <v-card class="tw:rounded-xl!">
+          <v-card-text class="tw:flex tw:flex-col tw:items-center tw:justify-center tw:gap-2 tw:py-16!">
+            <icon-lock class="tw:text-[35px] tw:text-color-lighter" />
+            <div class="tw:text-color-lighter tw:text-[14px]">
+              شما دسترسی لازم برای مشاهده این بخش را ندارید.
+            </div>
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
+    <v-row v-else>
+      <!-- ── Cards side ── -->
+      <v-col cols="12" :md="showSideForm ? 8 : 12">
         <!-- ── Toolbar card ── -->
         <v-card class="tw:rounded-xl! tw:mb-4!">
           <v-card-text>
             <v-row align="center">
-              <v-col cols="12" sm="4" md="4" lg="12" xl="4">
+              <v-col cols="12" sm="4" md="4" lg="12" xl="6">
                 <v-text-field
                   v-model="query"
                   variant="outlined"
@@ -34,10 +39,10 @@
                 </v-text-field>
               </v-col>
 
-              <v-col cols="6" sm="2" lg="3" xl="2">
+              <v-col cols="6" sm="2" lg="3" xl="3">
                 <v-select
                   v-model="selectedStatus"
-                  :items="LEAGUE_STATUS_OPTIONS"
+                  :items="leagueStatusItems"
                   item-title="label"
                   item-value="value"
                   variant="outlined"
@@ -54,7 +59,7 @@
                 </v-select>
               </v-col>
 
-              <v-col cols="6" sm="2" lg="3" xl="2">
+              <v-col cols="6" sm="2" lg="3" xl="3">
                 <v-select
                   v-model="selectedSeasonId"
                   :items="dropdownStore.seasonsResult"
@@ -74,12 +79,32 @@
                 </v-select>
               </v-col>
 
-              <v-col cols="12" sm="3" md="2" lg="3" xl="2">
+              <v-col cols="6" sm="2" lg="3" xl="3">
+                <v-select
+                  v-model="selectedSeriesId"
+                  :items="leagueSeriesFilterItems"
+                  item-title="label"
+                  item-value="value"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  dir="rtl"
+                  clearable
+                  no-data-text="موردی یافت نشد"
+                  @update:model-value="onFilterChange"
+                >
+                  <template #label>
+                    <span class="tw:text-[12px]">لیگ (سری)</span>
+                  </template>
+                </v-select>
+              </v-col>
+
+              <v-col cols="12" sm="3" md="2" lg="3" xl="3">
                 <v-select
                   v-model="selectedAgeCategoryId"
-                  :items="ageCategoryStore.ageCategoryList"
-                  item-title="name"
-                  item-value="id"
+                  :items="dropdownStore.ageCategoriesResult"
+                  item-title="label"
+                  item-value="value"
                   variant="outlined"
                   density="compact"
                   hide-details
@@ -102,7 +127,7 @@
                   block
                 >
                   <icon-plus class="tw:text-[20px]" />
-                  <span class="tw:mr-1!">افزودن</span>
+                  <span class="tw:mr-1!">افزودن دوره</span>
                 </v-btn>
               </v-col>
             </v-row>
@@ -134,28 +159,37 @@
             xl="6"
           >
             <v-card rounded="lg" class="tw:relative! tw:px-4! tw:py-5!">
-              <div class="tw:flex tw:items-center tw:justify-between tw:gap-2">
-                <div class="tw:text-[15px]! tw:font-bold! tw:truncate">
-                  {{ item.name }}
-                </div>
-                <v-chip
-                  size="x-small"
-                  variant="tonal"
-                  :color="leagueStatusColor(item.status)"
+              <div class="tw:flex tw:items-center tw:gap-3">
+                <v-avatar
+                  size="53"
+                  class="tw:bg-gray-100! tw:dark:bg-gray-700! tw:shrink-0!"
                 >
-                    {{ leagueStatusLabel(item.status) }}
-                </v-chip>
-              </div>
+                  <v-img
+                    v-if="item.series?.logoUrl"
+                    :src="item.series.logoUrl"
+                    alt="لوگوی لیگ"
+                    cover
+                  />
+                  <icon-cup v-else class="tw:text-[20px] tw:text-color-lighter" />
+                </v-avatar>
+                <div class="tw:flex-1 tw:min-w-0">
+                  <div class="tw:flex tw:items-center tw:justify-between tw:gap-2">
+                    <div class="tw:text-[15px]! tw:font-bold! tw:truncate">
+                      {{ item.series?.name ?? "—" }}
+                    </div>
+                    <v-chip
+                      size="x-small"
+                      variant="tonal"
+                      :color="leagueStatusColor(item.status)"
+                      class="tw:shrink-0!"
+                    >
+                      {{ leagueStatusLabel(item.status, leagueStatusItems) }}
+                    </v-chip>
+                  </div>
 
-              <div
-                class="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mt-2!"
-              >
-                <div
-                  class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]!"
-                >
-                 {{ item.season?.name ?? "—" }}
-                </div>
-                <div>|</div>
+                  <div
+                    class="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mt-2!"
+                  >
                 <div
                   class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]!"
                 >
@@ -165,7 +199,15 @@
                 <div
                   class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]!"
                 >
+                 {{ item.season?.name ?? "—" }}
+                </div>
+                <div>|</div>
+                <div
+                  class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]!"
+                >
                  {{ item.teamsCount ?? 0 }} تیم
+                </div>
+                  </div>
                 </div>
               </div>
 
@@ -183,9 +225,23 @@
                 </div>
               </div>
               <div
-                class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]! tw:mt-2!"
+                class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-2 tw:gap-y-1 tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]! tw:mt-2!"
               >
-                مهلت ثبت ترکیب: {{ item.rosterDeadline ?? "—" }}
+                <span>مهلت ثبت ترکیب: {{ item.rosterDeadline ?? "—" }}</span>
+                <template v-if="item.minBirthDate">
+                  <span>|</span>
+                  <span>حداقل تاریخ تولد: {{ item.minBirthDate }}</span>
+                </template>
+                <template v-if="item.format">
+                  <span>|</span>
+                  <span>ساختار: {{ formatLabel(item.format) }}</span>
+                </template>
+              </div>
+              <div
+                v-if="item.description"
+                class="tw:text-color-lighter tw:text-[12px]! tw:mt-2! tw:line-clamp-2"
+              >
+                {{ item.description }}
               </div>
 
               <div class="tw:flex tw:justify-end tw:mt-4!">
@@ -223,13 +279,13 @@
                         variant="text"
                         rounded="0"
                         class="tw:min-w-2!"
-                        aria-label="مدیریت مسابقات"
+                        aria-label="مسابقات"
                         @click="navigateTo(`/competition?leagueId=${item.id}`)"
                       >
                         <icon-cup class="tw:text-[16px]" />
                       </v-btn>
                     </template>
-                    <span class="tw:text-xs tw:p-2">مدیریت مسابقات</span>
+                    <span class="tw:text-xs tw:p-2">مسابقات</span>
                   </v-tooltip>
 
                   <v-tooltip
@@ -253,7 +309,7 @@
                   </v-tooltip>
 
                   <v-tooltip
-                    v-if="hasPermission('leagues.update')"
+                    v-if="hasPermission('leagues.update') || hasPermission('leagues.view')"
                     location="top"
                   >
                     <template #activator="{ props }">
@@ -262,14 +318,19 @@
                         size="small"
                         variant="text"
                         rounded="0"
-                        class="tw:min-w-2!
-"
+                        class="tw:min-w-2!"
                         @click="openEdit(item.id)"
                       >
-                        <icon-edit-box class="tw:text-[16px]" />
+                        <icon-edit-box
+                          v-if="hasPermission('leagues.update')"
+                          class="tw:text-[16px]"
+                        />
+                        <icon-view v-else class="tw:text-[16px]" />
                       </v-btn>
                     </template>
-                    <span class="tw:text-xs tw:p-2">ویرایش</span>
+                    <span class="tw:text-xs tw:p-2">{{
+                      hasPermission("leagues.update") ? "ویرایش" : "مشاهده جزئیات و ساختار"
+                    }}</span>
                   </v-tooltip>
 
                   <v-tooltip
@@ -277,19 +338,20 @@
                     location="top"
                   >
                     <template #activator="{ props }">
-                      <v-btn
-                        v-bind="props"
-                        size="small"
-                        variant="text"
-                        rounded="0"
-                        class="tw:min-w-2!
-"
-                        @click="confirmDelete(item)"
-                      >
-                        <icon-trash class="tw:text-[16px]" />
-                      </v-btn>
+                      <span v-bind="props">
+                        <v-btn
+                          size="small"
+                          variant="text"
+                          rounded="0"
+                          class="tw:min-w-2!"
+                          :disabled="!!item.deleteLock"
+                          @click="confirmDelete(item)"
+                        >
+                          <icon-trash class="tw:text-[16px]" />
+                        </v-btn>
+                      </span>
                     </template>
-                    <span class="tw:text-xs tw:p-2">حذف</span>
+                    <span class="tw:text-xs tw:p-2">{{ item.deleteLock?.message ?? "حذف" }}</span>
                   </v-tooltip>
                 </div>
               </div>
@@ -303,7 +365,7 @@
             v-model:page="page"
             v-model:items-per-page="pageSize"
             :items-length="totalItems"
-            @update-options="loadLeagues"
+                  @update-options="onPaginationUpdate"
           />
         </v-card>
       </v-col>
@@ -311,9 +373,7 @@
       <v-col
         cols="12"
         md="4"
-        v-if="
-          hasPermission('leagues.create') || hasPermission('leagues.update')
-        "
+        v-if="showSideForm"
       >
         <v-card class="tw:rounded-xl!">
           <v-card-title
@@ -322,11 +382,19 @@
           >
             <div class="tw:flex tw:items-center tw:gap-1">
               <icon-plus v-if="!editingId" class="tw:text-[20px]" />
-              <icon-edit-box v-else class="tw:text-[20px]" />
-              <span>{{ editingId ? "ویرایش لیگ" : "افزودن لیگ" }}</span>
+              <icon-edit-box v-else-if="hasPermission('leagues.update')" class="tw:text-[20px]" />
+              <icon-view v-else class="tw:text-[20px]" />
+              <span>{{
+                !editingId
+                  ? "افزودن دوره"
+                  : hasPermission("leagues.update")
+                    ? "ویرایش دوره"
+                    : "مشاهده دوره"
+              }}</span>
             </div>
 
             <v-btn-toggle
+              v-if="editingId"
               v-model="activeSideTab"
               mandatory
               divided
@@ -336,7 +404,7 @@
               @update:model-value="onSideTabChange"
             >
               <v-btn value="league" size="small" class="tw:text-[12px]!">
-                اطلاعات لیگ
+                اطلاعات دوره
               </v-btn>
               <v-btn value="format" size="small" class="tw:text-[12px]!">
                 ساختار مسابقات
@@ -355,28 +423,41 @@
             </div>
 
             <v-form v-else ref="formRef">
+              <v-alert
+                v-if="editingId"
+                type="info"
+                variant="tonal"
+                density="compact"
+                class="tw:text-[11px]! tw:mb-4!"
+              >
+                اطلاعات پایه‌ی دوره پس از ثبت قابل تغییر نیستند و فقط برای مشاهده نمایش داده می‌شوند.
+              </v-alert>
+              <v-alert
+                v-else
+                type="info"
+                variant="tonal"
+                density="compact"
+                class="tw:text-[11px]! tw:mb-4!"
+              >
+                در صورت تعیین مهلت ثبت ترکیب معتبر (امروز یا آینده)، وضعیت دوره خودکار «در حال ثبت‌نام» می‌شود؛ در غیر این صورت «غیرفعال» ثبت خواهد شد.
+              </v-alert>
               <v-text-field
-                v-model="form.name"
+                v-if="editingId"
+                :model-value="leagueStore.leagueDetail?.ageCategory?.name ?? '—'"
+                label="رده سنی"
                 variant="outlined"
                 density="compact"
                 hide-details
-                :rules="[(v: string) => !!v || '']"
-              >
-                <template #label>
-                  <span class="tw:text-[12px]">نام لیگ</span>
-                  <span
-                    class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"
-                  >
-                    (الزامی)
-                  </span>
-                </template>
-              </v-text-field>
-
+                dir="rtl"
+                readonly
+                class="tw:mt-4!"
+              />
               <v-select
+                v-else
                 v-model="form.ageCategoryId"
-                :items="ageCategoryStore.ageCategoryList"
-                item-title="name"
-                item-value="id"
+                :items="dropdownStore.ageCategoriesResult"
+                item-title="label"
+                item-value="value"
                 variant="outlined"
                 density="compact"
                 hide-details
@@ -387,17 +468,24 @@
               >
                 <template #label>
                   <span class="tw:text-[12px]">رده سنی</span>
-                  <span
-                    class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"
-                  >
-                    (الزامی)
-                  </span>
+                  <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"> (الزامی)</span>
                 </template>
               </v-select>
-
+              <v-text-field
+                v-if="editingId"
+                :model-value="leagueStore.leagueDetail?.series?.name ?? '—'"
+                label="لیگ (سری)"
+                variant="outlined"
+                density="compact"
+                hide-details
+                dir="rtl"
+                readonly
+                class="tw:mt-4!"
+              />
               <v-select
-                v-model="form.ageCategoryCutoffId"
-                :items="cutoffOptions"
+                v-else
+                v-model="form.seriesId"
+                :items="dropdownStore.leagueSeriesResult"
                 item-title="label"
                 item-value="value"
                 variant="outlined"
@@ -405,18 +493,62 @@
                 hide-details
                 dir="rtl"
                 class="tw:mt-4!"
-                :loading="cutoffLoading"
-                no-data-text="محدوده سنی ثبت نشده است"
+                :disabled="!form.ageCategoryId"
+                no-data-text="موردی یافت نشد"
+                @update:menu="onSeriesMenuOpen"
               >
                 <template #label>
-                  <span class="tw:text-[12px]">محدوده سنی (فصل)</span>
-                  <span
-                    class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"
-                  >
-                    (الزامی)
-                  </span>
+                  <span class="tw:text-[12px]">لیگ (سری)</span>
+                  <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"> (الزامی)</span>
                 </template>
               </v-select>
+              <v-text-field
+                v-if="editingId"
+                :model-value="leagueStore.leagueDetail?.season?.name ?? '—'"
+                label="فصل"
+                variant="outlined"
+                density="compact"
+                hide-details
+                dir="rtl"
+                readonly
+                class="tw:mt-4!"
+              />
+              <v-select
+                v-else
+                v-model="form.seasonId"
+                :items="dropdownStore.seasonsResult"
+                item-title="label"
+                item-value="value"
+                variant="outlined"
+                density="compact"
+                hide-details
+                dir="rtl"
+                class="tw:mt-4!"
+                no-data-text="موردی یافت نشد"
+                @update:model-value="loadCutoffPreview"
+              >
+                <template #label>
+                  <span class="tw:text-[12px]">فصل</span>
+                  <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"> (الزامی)</span>
+                </template>
+              </v-select>
+                <v-alert v-if="!editingId && cutoffPreview?.minBirthDate" type="info" variant="tonal" density="compact" class="tw:mt-4! tw:text-[11px]!">
+                  حداقل تاریخ تولد برای این رده و فصل: {{ cutoffPreview.minBirthDate }}
+                </v-alert>
+                <v-alert v-else-if="!editingId && showCutoffMissing" type="warning" variant="tonal" density="compact" class="tw:mt-4! tw:text-[11px]!">
+                  <div>برای این رده سنی و فصل، حدنصاب سنی تعریف نشده است.</div>
+                </v-alert>
+              <v-text-field
+                v-if="editingId"
+                :model-value="leagueStore.leagueDetail?.minBirthDate ?? '—'"
+                label="حداقل تاریخ تولد"
+                variant="outlined"
+                density="compact"
+                hide-details
+                dir="rtl"
+                readonly
+                class="tw:mt-4! tw:[&_.v-field__input]:text-center! tw:[&_.v-field__input]:mr-9!"
+              />
 
               <div class="tw:relative! tw:mt-4!">
                 <label
@@ -494,18 +626,37 @@
                 </template>
               </v-textarea>
 
-              <v-btn
-                block
-                :loading="handlerStore.loadingBtn"
-                :disabled="handlerStore.loadingBtn"
-                class="tw:bg-secondary-dark! tw:dark:bg-secondary-dark! tw:text-white! tw:rounded-md! tw:mt-4!"
-                @click="onFormSubmit"
-              >
-                <icon-check class="tw:text-[18px]" />
-                <span class="tw:mr-1!">{{
-                  editingId ? "ذخیره" : "افزودن"
-                }}</span>
-              </v-btn>
+              <div class="tw:mt-4! tw:flex tw:gap-2">
+                <v-btn
+                  v-if="
+                    !editingId
+                      ? hasPermission('leagues.create')
+                      : hasPermission('leagues.update')
+                  "
+                  block
+                  :loading="handlerStore.loadingBtn"
+                  :disabled="handlerStore.loadingBtn"
+                  :class="[
+                    'tw:bg-secondary-dark! tw:dark:bg-secondary-dark! tw:text-white! tw:rounded-md!',
+                    editingId ? 'tw:w-1/2! tw:min-w-0! tw:flex-1!' : 'tw:w-full!',
+                  ]"
+                  @click="onFormSubmit"
+                >
+                  <icon-check class="tw:text-[18px]" />
+                  <span class="tw:mr-1!">{{
+                    editingId ? "ذخیره" : "افزودن"
+                  }}</span>
+                </v-btn>
+                <v-btn
+                  v-if="editingId"
+                  block
+                  variant="outlined"
+                  class="tw:w-1/2! tw:min-w-0! tw:flex-1!"
+                  @click="openCreateMode"
+                >
+                  انصراف
+                </v-btn>
+              </div>
             </v-form>
             </template>
 
@@ -517,7 +668,7 @@
                 density="compact"
                 class="tw:text-[12px]!"
               >
-                برای تنظیم ساختار مسابقات، ابتدا اطلاعات لیگ را ذخیره کنید.
+                  برای تنظیم ساختار مسابقات، ابتدا اطلاعات دوره را ذخیره کنید.
               </v-alert>
 
               <div
@@ -529,7 +680,7 @@
 
               <v-form v-else>
                 <v-alert
-                  v-if="isFormatLocked"
+                  v-if="formatLockMessage"
                   type="warning"
                   variant="tonal"
                   density="compact"
@@ -640,12 +791,16 @@
                     variant="outlined"
                     density="compact"
                     hide-details
-                    :disabled="isFormatLocked"
+                    :disabled="isFormatLocked || !hasPermission('leagues.update')"
                     class="tw:mt-4!"
                   >
                     <template #label>
                       <span class="tw:text-[12px]">
-                        تعداد صعود‌کننده‌ی هر گروه
+                        {{
+                          formatForm.format === "SINGLE_GROUP_KNOCKOUT"
+                            ? "تعداد کل صعودکننده‌ها"
+                            : "تعداد صعود‌کننده‌ی هر گروه"
+                        }}
                       </span>
                       <span
                         class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"
@@ -657,6 +812,7 @@
                 </template>
 
                 <v-btn
+                  v-if="hasPermission('leagues.update')"
                   block
                   :loading="handlerStore.loadingBtn"
                   :disabled="handlerStore.loadingBtn || isFormatLocked"
@@ -695,7 +851,7 @@
                 <icon-close class="tw:text-[18px] tw:text-white!" />
               </v-btn>
             </div>
-            <div class="tw:text-[14px]! tw:text-white">حذف لیگ</div>
+            <div class="tw:text-[14px]! tw:text-white">حذف دوره‌ی لیگ</div>
             <div>
               <v-btn
                 icon
@@ -709,7 +865,7 @@
           </div>
         </v-card-title>
         <v-card-text class="tw:text-[16px]! tw:text-center!">
-          آیا از حذف «{{ deleteTarget?.name }}» مطمئن هستید؟
+          آیا از حذف «{{ deleteTarget?.series?.name }} - {{ deleteTarget?.season?.name }}» مطمئن هستید؟
         </v-card-text>
         <v-card-actions class="tw:justify-end!">
           <v-btn
@@ -754,7 +910,7 @@
                 <icon-close class="tw:text-[18px] tw:text-white!" />
               </v-btn>
             </div>
-            <div class="tw:text-[14px]! tw:text-white">تغییر وضعیت لیگ</div>
+            <div class="tw:text-[14px]! tw:text-white">تغییر وضعیت دوره</div>
             <div>
               <v-btn
                 icon
@@ -768,34 +924,34 @@
           </div>
         </v-card-title>
         <v-card-text>
-          <div class="tw:text-center tw:text-[14px]! tw:mb-3!">
-            آیا از تغییر وضعیت «{{ statusTarget?.name }}» به
-            <span class="tw:font-bold!">
-              {{
-                statusFormValue
-                  ? LEAGUE_STATUS_OPTIONS.find((o) => o.value === statusFormValue)
-                      ?.label
-                  : "—"
-              }}
-            </span>
-            مطمئن هستید؟
+          <div v-if="statusDialogLoading" class="tw:flex tw:justify-center tw:py-6">
+            <v-progress-circular indeterminate color="primary" />
           </div>
+          <template v-else>
+            <div class="tw:text-center tw:text-[14px]! tw:mb-3!">
+              وضعیت فعلی: <span class="tw:font-bold!">{{ leagueStatusLabel(statusTarget?.status, leagueStatusItems) }}</span>
+            </div>
 
-          <v-select
-            v-model="statusFormValue"
-            :items="LEAGUE_STATUS_OPTIONS"
-            item-title="label"
-            item-value="value"
-            variant="outlined"
-            density="compact"
-            hide-details
-            dir="rtl"
-            no-data-text="موردی یافت نشد"
-          >
-            <template #label>
-              <span class="tw:text-[12px]">وضعیت جدید</span>
-            </template>
-          </v-select>
+            <v-select
+              v-model="statusFormValue"
+              :items="statusOptions"
+              item-title="title"
+              item-value="value"
+              item-props="props"
+              variant="outlined"
+              density="compact"
+              hide-details
+              dir="rtl"
+              no-data-text="موردی یافت نشد"
+            >
+              <template #label>
+                <span class="tw:text-[12px]">وضعیت جدید</span>
+              </template>
+            </v-select>
+            <div class="tw:text-[12px] tw:mt-3!">
+              در وضعیت در حال ثبت‌نام، پس از پایان مهلت، دوره به‌صورت خودکار فعال می‌شود، اگر حداقل دو تیم با حداقل یک بازیکن ثبت شده باشند.
+            </div>
+          </template>
         </v-card-text>
         <v-card-actions class="tw:justify-end!">
           <v-btn
@@ -827,7 +983,7 @@
 <script setup lang="ts">
 import { useLeagueStore } from "~/store/league";
 import { useHandlerStore } from "~/store/handler";
-import { useDeopdownStore } from "~/store/dropdown";
+import { useDropdownStore } from "~/store/dropdown";
 import { useAgeCategoryStore } from "~/store/ageCategory";
 import {
   LEAGUE_STATUS_OPTIONS,
@@ -837,16 +993,23 @@ import {
 
 const leagueStore = useLeagueStore();
 const handlerStore = useHandlerStore();
-const dropdownStore = useDeopdownStore();
+const dropdownStore = useDropdownStore();
 const ageCategoryStore = useAgeCategoryStore();
+
+const leagueStatusItems = computed(() =>
+  dropdownStore.leagueStatuses.length > 0
+    ? dropdownStore.leagueStatuses
+    : LEAGUE_STATUS_OPTIONS,
+);
+
+const formatLabel = (code: string | null | undefined) =>
+  dropdownStore.leagueFormats.find((f) => f.value === code)?.label ?? code ?? "—";
 
 // ─── Permissions (in-memory session, SUPER_ADMIN bypasses via adminLevel) ──
 const { hasPermission } = usePermission();
 
 const { setPageTitle } = usePageTitle();
-watchEffect(() => {
-  setPageTitle("مدیریت لیگ‌ها");
-});
+watchEffect(() => setPageTitle("مدیریت دوره‌های لیگ"));
 
 // ─── Pagination ──
 const page = ref<number>(1);
@@ -859,6 +1022,9 @@ const query = ref<string>("");
 const selectedStatus = ref<string | null>(null);
 const selectedSeasonId = ref<number | string | null>(null);
 const selectedAgeCategoryId = ref<number | null>(null);
+const selectedSeriesId = ref<number | null>(null);
+const leagueSeriesFilterItems = ref<{ value: number; label: string }[]>([]);
+let lastLoadedKey = "";
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
 
 const onSearchChange = () => {
@@ -874,6 +1040,22 @@ const onFilterChange = () => {
   loadLeagues();
 };
 
+const onPaginationUpdate = (options: { page: number; itemsPerPage: number }) => {
+  page.value = options.page;
+  pageSize.value = options.itemsPerPage;
+  const key = JSON.stringify({
+    page: page.value,
+    pageSize: pageSize.value,
+    search: query.value || undefined,
+    status: selectedStatus.value || undefined,
+    seasonId: selectedSeasonId.value || undefined,
+    ageCategoryId: selectedAgeCategoryId.value || undefined,
+    seriesId: selectedSeriesId.value || undefined,
+  });
+  if (key === lastLoadedKey) return;
+  loadLeagues();
+};
+
 // ─── Data Loading ──
 const loadLeagues = () => {
   const params: any = {
@@ -885,19 +1067,38 @@ const loadLeagues = () => {
   if (selectedSeasonId.value) params.seasonId = selectedSeasonId.value;
   if (selectedAgeCategoryId.value)
     params.ageCategoryId = selectedAgeCategoryId.value;
-
-  leagueStore.getLeagues(params);
+  if (selectedSeriesId.value) params.seriesId = selectedSeriesId.value;
+  lastLoadedKey = JSON.stringify(params);
+  return leagueStore.getLeagues(params);
 };
 
-// ─── Status change dialog (PATCH /admin/leagues/:id/status) ──
+// ─── Status change dialog ──
 const statusDialogOpen = ref<boolean>(false);
+const statusDialogLoading = ref<boolean>(false);
 const statusTarget = ref<any>(null);
 const statusFormValue = ref<string | null>(null);
+const statusOptions = computed(() =>
+  (statusTarget.value?.statusOptions ?? []).map((option: any) => ({
+    title: leagueStatusLabel(option.status, leagueStatusItems.value),
+    value: option.status,
+    props: {
+      subtitle: option.lock?.message ?? undefined,
+      disabled: !!option.lock || option.status === statusTarget.value?.status,
+    },
+  })),
+);
 
 const openStatusDialog = (item: any) => {
-  statusTarget.value = item;
-  statusFormValue.value = item.status;
   statusDialogOpen.value = true;
+  statusDialogLoading.value = true;
+  statusTarget.value = null;
+  statusFormValue.value = null;
+  leagueStore.getLeagueById(item.id, { silent: true }).then((detail) => {
+    statusDialogLoading.value = false;
+    if (!detail) return;
+    statusTarget.value = detail;
+    statusFormValue.value = null;
+  });
 };
 
 const onStatusConfirm = () => {
@@ -906,7 +1107,8 @@ const onStatusConfirm = () => {
 
   leagueStore
     .updateLeagueStatus(statusTarget.value.id, statusFormValue.value)
-    .then(() => {
+    .then((success) => {
+      if (!success) return;
       statusDialogOpen.value = false;
       statusTarget.value = null;
       statusFormValue.value = null;
@@ -924,7 +1126,8 @@ const confirmDelete = (item: any) => {
 };
 
 const onDeleteConfirm = () => {
-  leagueStore.deleteLeague(deleteTarget.value.id).then(() => {
+  leagueStore.deleteLeague(deleteTarget.value.id).then((success) => {
+    if (!success) return;
     deleteDialogOpen.value = false;
     deleteTarget.value = null;
     loadLeagues();
@@ -933,12 +1136,20 @@ const onDeleteConfirm = () => {
 
 // ─── Create / Edit ──
 const editingId = ref<number | null>(null);
+const showSideForm = computed(
+  () =>
+    hasPermission("leagues.create") ||
+    (editingId.value !== null &&
+      (hasPermission("leagues.update") || hasPermission("leagues.view"))),
+);
 const formRef = ref<any>(null);
+const cutoffPreview = ref<any>(null);
+const showCutoffMissing = ref(false);
 
 const defaultForm = () => ({
-  name: "",
   ageCategoryId: null as number | null,
-  ageCategoryCutoffId: null as number | null,
+  seriesId: null as number | null,
+  seasonId: null as number | string | null,
   startDate: "",
   endDate: "",
   rosterDeadline: "",
@@ -970,7 +1181,7 @@ const isGroupFormat = computed(
 const isFormatLocked = computed(
   () =>
     !!editingId.value &&
-    leagueStore.formatDetail?.lock != null,
+    (leagueStore.formatDetail?.lock != null || !hasPermission("leagues.update")),
 );
 
 const formatLockMessage = computed(
@@ -992,11 +1203,12 @@ const resetFormatForm = () => {
   leagueStore.formatDetail = null;
 };
 
-const loadFormat = async (id: number) => {
-  const detail = await leagueStore.getLeagueFormat(id);
-  if (!detail) return;
-  fillFormatForm(detail);
-  formatLoadedId.value = id;
+const loadFormat = (id: number) => {
+  leagueStore.getLeagueFormat(id).then((detail) => {
+    if (!detail) return;
+    fillFormatForm(detail.edition);
+    formatLoadedId.value = id;
+  });
 };
 
 const onSideTabChange = (value: "league" | "format") => {
@@ -1075,48 +1287,65 @@ const onFormatSubmit = () => {
 
   leagueStore.updateLeagueFormat(editingId.value, payload).then((ok) => {
     if (!ok) return;
-    if (leagueStore.formatDetail) fillFormatForm(leagueStore.formatDetail);
+    if (leagueStore.formatDetail?.edition)
+      fillFormatForm(leagueStore.formatDetail.edition);
     formatLoadedId.value = editingId.value;
     loadLeagues();
   });
 };
 
-// ─── Cutoff picker (two-step: category → cutoff list) ──
-const cutoffLoading = ref<boolean>(false);
-const cutoffOptions = ref<{ value: number; label: string }[]>([]);
+const loadCutoffPreview = () => {
+  cutoffPreview.value = null;
+  showCutoffMissing.value = false;
+  if (
+    (!hasPermission("age-categories.view") && !hasPermission("leagues.view")) ||
+    !form.ageCategoryId ||
+    !form.seasonId
+  ) return;
 
-const loadCutoffOptions = async (categoryId: number | null) => {
-  cutoffOptions.value = [];
-  form.ageCategoryCutoffId = null;
-  if (!categoryId) return;
-
-  cutoffLoading.value = true;
-  try {
-    const items = await ageCategoryStore.getCutoffs({
-      ageCategoryId: categoryId,
-      page: 1,
-      pageSize: 100,
+  ageCategoryStore
+    .getCutoffBySeason(form.ageCategoryId, form.seasonId)
+    .then((cutoff) => {
+      cutoffPreview.value = cutoff;
+      showCutoffMissing.value = !cutoff;
     });
-    cutoffOptions.value = (items ?? []).map((c: any) => ({
-      value: c.id,
-      label: `${c.season?.name ?? "—"} — حداقل تاریخ تولد ${
-        c.minBirthDate ?? "—"
-      }`,
-    }));
-  } finally {
-    cutoffLoading.value = false;
+};
+
+const onCategoryChange = (value: number | null) => {
+  form.ageCategoryId = value;
+  form.seriesId = null;
+  cutoffPreview.value = null;
+  showCutoffMissing.value = false;
+  dropdownStore.leagueSeriesResult = [];
+  if (value) {
+    dropdownStore
+      .getLeagueSeriesDropdown({
+        ageCategoryId: value,
+        status: "ACTIVE",
+        page: 1,
+        pageSize: 100,
+      })
+      .then(() => loadCutoffPreview());
   }
 };
 
-const onCategoryChange = (value: any) => {
-  loadCutoffOptions(value ?? null);
+const onSeriesMenuOpen = (isOpen: boolean) => {
+  if (isOpen && form.ageCategoryId && !dropdownStore.leagueSeriesResult.length) {
+    dropdownStore.getLeagueSeriesDropdown({
+      ageCategoryId: form.ageCategoryId,
+      status: "ACTIVE",
+      page: 1,
+      pageSize: 100,
+    });
+  }
 };
 
 const openCreateMode = () => {
   editingId.value = null;
   activeSideTab.value = "league";
   resetFormatForm();
-  cutoffOptions.value = [];
+  cutoffPreview.value = null;
+  showCutoffMissing.value = false;
   Object.assign(form, defaultForm());
 };
 
@@ -1124,54 +1353,57 @@ const openEdit = (id: number) => {
   editingId.value = id;
   activeSideTab.value = "league";
   resetFormatForm();
-  leagueStore.getLeagueById(id).then(() => {
-    const detail = leagueStore.leagueDetail;
+  leagueStore.getLeagueById(id).then((detail) => {
     if (!detail) return;
-    form.name = detail.name || "";
     form.ageCategoryId = detail.ageCategory?.id ?? null;
+    form.seriesId = detail.series?.id ?? null;
+    form.seasonId = detail.season?.id ?? null;
     form.startDate = detail.startDate || "";
     form.endDate = detail.endDate || "";
     form.rosterDeadline = detail.rosterDeadline || "";
     form.description = detail.description || "";
-    // Load cutoffs for the detail's category, then restore its selection.
-    loadCutoffOptions(form.ageCategoryId).then(() => {
-      form.ageCategoryCutoffId = detail.ageCategoryCutoffId ?? null;
-    });
   });
 };
 
 const onFormSubmit = () => {
-  if (!form.name || !form.ageCategoryId || !form.ageCategoryCutoffId) {
-    handlerStore.setError("لطفا تمام فیلدهای الزامی را پر کنید.");
-    return;
-  }
-
   formRef.value!.validate().then(({ valid }: { valid: boolean }) => {
     if (!valid) return;
-
-    const payload: any = {
-      name: form.name,
-      ageCategoryCutoffId: form.ageCategoryCutoffId,
-      startDate: form.startDate || null,
-      endDate: form.endDate || null,
-      rosterDeadline: form.rosterDeadline || null,
-      description: form.description || null,
-    };
-
+    if (form.startDate && form.endDate && form.endDate < form.startDate) {
+      handlerStore.setError("تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.");
+      return;
+    }
     if (editingId.value) {
-      leagueStore.updateLeague(editingId.value, payload).then(() => {
+      const payload = {
+        startDate: form.startDate || null,
+        endDate: form.endDate || null,
+        rosterDeadline: form.rosterDeadline || null,
+        description: form.description || null,
+      };
+      leagueStore.updateLeague(editingId.value, payload).then((success) => {
+        if (!success) return;
         editingId.value = null;
         activeSideTab.value = "league";
         resetFormatForm();
-        cutoffOptions.value = [];
         Object.assign(form, defaultForm());
         loadLeagues();
       });
     } else {
-      leagueStore.createLeague(payload).then(() => {
+      if (!form.ageCategoryId || !form.seriesId || !form.seasonId) {
+        handlerStore.setError("لطفا تمام فیلدهای الزامی را پر کنید.");
+        return;
+      }
+      const payload = {
+        seriesId: form.seriesId,
+        seasonId: form.seasonId,
+        startDate: form.startDate || null,
+        endDate: form.endDate || null,
+        rosterDeadline: form.rosterDeadline || null,
+        description: form.description || null,
+      };
+      leagueStore.createLeague(payload).then((success) => {
+        if (!success) return;
         activeSideTab.value = "league";
         resetFormatForm();
-        cutoffOptions.value = [];
         Object.assign(form, defaultForm());
         loadLeagues();
       });
@@ -1181,43 +1413,59 @@ const onFormSubmit = () => {
 
 // ─── Init ──
 const route = useRoute();
+const router = useRouter();
 
 onMounted(() => {
   if (!hasPermission("leagues.view")) return;
-  loadLeagues();
 
-  // Deep link from the competition page: /leagues?editLeagueId=:id&tab=format
-  const editLeagueId = Number(route.query.editLeagueId);
-  if (Number.isInteger(editLeagueId) && editLeagueId > 0) {
-    if (hasPermission("leagues.update")) {
+  const querySeriesId = Number(route.query.seriesId);
+  if (Number.isInteger(querySeriesId) && querySeriesId > 0) {
+    selectedSeriesId.value = querySeriesId;
+  }
+  if (route.query.seasonId) {
+    const querySeasonId = Number(route.query.seasonId);
+    if (Number.isInteger(querySeasonId) && querySeasonId > 0) {
+      selectedSeasonId.value = querySeasonId;
+    }
+  }
+
+  const loadInitialLeagues = () => loadLeagues();
+  if (dropdownStore.seasonsResult.length === 0) {
+    dropdownStore.getSeasons().then(loadInitialLeagues);
+  } else {
+    loadInitialLeagues();
+  }
+  if (dropdownStore.leagueStatuses.length === 0) {
+    dropdownStore.getLeagueStatuses();
+  }
+  dropdownStore
+    .getLeagueSeriesDropdown({ page: 1, pageSize: 100 })
+    .then(() => {
+      leagueSeriesFilterItems.value = [...dropdownStore.leagueSeriesResult];
+    });
+  if (dropdownStore.ageCategoriesResult.length === 0) {
+    dropdownStore.getAgeCategoriesDropdown();
+  }
+  if (dropdownStore.leagueFormats.length === 0) {
+    dropdownStore.getLeagueFormats();
+  }
+  if (dropdownStore.groupRoundTypes.length === 0) {
+    dropdownStore.getGroupRoundTypes();
+  }
+
+  if (route.query.editLeagueId) {
+    const editLeagueId = Number(route.query.editLeagueId);
+    if (Number.isInteger(editLeagueId) && editLeagueId > 0 && hasPermission("leagues.update")) {
       openEdit(editLeagueId);
       if (route.query.tab === "format") {
         activeSideTab.value = "format";
         loadFormat(editLeagueId);
       }
     }
-    navigateTo({ path: "/leagues" }, { replace: true });
-  }
-  if (dropdownStore.seasonsResult.length === 0) {
-    dropdownStore.getSeasons();
-  }
-  // Only the league form needs categories — don't request them (and trigger
-  // a 403) for read-only users.
-  if (
-    (hasPermission("leagues.create") || hasPermission("leagues.update")) &&
-    ageCategoryStore.ageCategoryList.length === 0
-  ) {
-    ageCategoryStore.getAgeCategories({ page: 1, pageSize: 100 });
-  }
-
-  // Format options are only needed by the side form.
-  if (hasPermission("leagues.create") || hasPermission("leagues.update")) {
-    if (dropdownStore.leagueFormats.length === 0) {
-      dropdownStore.getLeagueFormats();
-    }
-    if (dropdownStore.groupRoundTypes.length === 0) {
-      dropdownStore.getGroupRoundTypes();
-    }
+    const query = { ...route.query };
+    delete query.editLeagueId;
+    delete query.tab;
+    router.replace({ query });
   }
 });
 </script>

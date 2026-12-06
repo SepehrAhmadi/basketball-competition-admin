@@ -6,7 +6,7 @@
         v-bind="props"
       >
         <img
-          :src="avatar"
+          :src="avatarSrc"
           class="tw:w-full tw:h-full tw:object-cover tw:block tw:translate-y-0.75!"
           alt="avatar"
         />
@@ -27,7 +27,7 @@
           نام کاربری :
         </div>
         <div class="tw:text-[12px] tw:text-gray-700 tw:dark:text-gray-300">
-          <span>{{ authStore.adminUser?.fullName ?? "نام کاربری" }}</span>
+          <span>{{ displayName }}</span>
         </div>
       </div>
       <div
@@ -65,12 +65,26 @@
 import avatar from "~/assets/image/default-avatar.png";
 
 import { useAuthStore } from "~/store/auth";
-const authStore = useAuthStore()
+import { useUserStore } from "~/store/user";
+const authStore = useAuthStore();
+const userStore = useUserStore();
 
 // composables
 const { editProfileDrawer } = useEditProfile();
 
-const username = ref<any>("");
+const displayName = computed(
+  () =>
+    userStore.currentUser?.fullName ||
+    authStore.adminUser?.fullName ||
+    "نام کاربری",
+);
+
+const avatarSrc = computed(
+  () =>
+    userStore.currentUser?.avatarUrl ||
+    authStore.adminUser?.avatarUrl ||
+    avatar,
+);
 
 const logout = () => {
   authStore.logout();

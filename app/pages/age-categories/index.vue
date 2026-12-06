@@ -1,16 +1,23 @@
 <template>
-  <div>
-    <v-row>
+  <div dir="rtl">
+    <v-row v-if="!hasPermission('age-categories.view')">
+      <v-col cols="12">
+        <v-card class="tw:rounded-xl!">
+          <v-card-text
+            class="tw:flex tw:flex-col tw:items-center tw:justify-center tw:gap-2 tw:py-16!"
+          >
+            <icon-lock class="tw:text-[35px] tw:text-color-lighter" />
+            <div class="tw:text-color-lighter tw:text-[14px]">
+              شما دسترسی لازم برای مشاهده این بخش را ندارید.
+            </div>
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
+
+    <v-row v-else>
       <!-- ── Cards side ── -->
-      <v-col
-        cols="12"
-        :md="
-          !hasPermission('age-categories.create') &&
-          !hasPermission('age-categories.update')
-            ? 12
-            : 8
-        "
-      >
+      <v-col cols="12" :md="showSideForm ? 8 : 12">
         <!-- ── Toolbar card ── -->
         <v-card class="tw:rounded-xl! tw:mb-4!">
           <v-card-text>
@@ -95,7 +102,10 @@
                   class="tw:inline-flex tw:items-stretch tw:overflow-hidden tw:rounded-lg tw:border tw:border-gray-300 tw:dark:border-gray-600 tw:shrink-0"
                 >
                   <v-tooltip
-                    v-if="hasPermission('age-categories.update')"
+                    v-if="
+                      hasPermission('age-categories.update') ||
+                      hasPermission('age-categories.create')
+                    "
                     location="top"
                   >
                     <template #activator="{ props }">
@@ -110,25 +120,33 @@
                         <icon-edit-box class="tw:text-[16px]" />
                       </v-btn>
                     </template>
-                    <span class="tw:text-xs tw:p-2">ویرایش</span>
+                    <span class="tw:text-xs tw:p-2">{{
+                      hasPermission("age-categories.update")
+                        ? "ویرایش"
+                        : "محدوده‌های سنی"
+                    }}</span>
                   </v-tooltip>
                   <v-tooltip
                     v-if="hasPermission('age-categories.delete')"
                     location="top"
                   >
                     <template #activator="{ props }">
-                      <v-btn
-                        v-bind="props"
-                        size="small"
-                        variant="text"
-                        rounded="0"
-                        class="tw:min-w-2! tw:border-s! tw:border-gray-300! tw:dark:border-gray-600!"
-                        @click="confirmDelete(item)"
-                      >
-                        <icon-trash class="tw:text-[16px]" />
-                      </v-btn>
+                      <span v-bind="props">
+                        <v-btn
+                          size="small"
+                          variant="text"
+                          rounded="0"
+                          :disabled="!!item.deleteLock"
+                          class="tw:min-w-2! tw:border-s! tw:border-gray-300! tw:dark:border-gray-600!"
+                          @click="confirmDelete(item)"
+                        >
+                          <icon-trash class="tw:text-[16px]" />
+                        </v-btn>
+                      </span>
                     </template>
-                    <span class="tw:text-xs tw:p-2">حذف</span>
+                    <span class="tw:text-xs tw:p-2">{{
+                      item.deleteLock?.message ?? "حذف"
+                    }}</span>
                   </v-tooltip>
                 </div>
               </div>
@@ -148,14 +166,7 @@
       </v-col>
 
       <!-- ── Form side ── -->
-      <v-col
-        cols="12"
-        md="4"
-        v-if="
-          hasPermission('age-categories.create') ||
-          hasPermission('age-categories.update')
-        "
-      >
+      <v-col v-if="showSideForm" cols="12" md="4">
         <v-card class="tw:rounded-xl!">
           <v-card-title
             class="tw:flex! tw:items-center! tw:gap-1! tw:text-[14px]! tw:font-bold! tw:mb-2!"
@@ -184,7 +195,8 @@
                 variant="outlined"
                 density="compact"
                 hide-details
-                :rules="[(v: string) => !!v || '']"
+                :disabled="!!editingId && !hasPermission('age-categories.update')"
+                :rules="nameRules"
               >
                 <template #label>
                   <span class="tw:text-[12px]">نام رده سنی</span>
@@ -196,18 +208,33 @@
                 </template>
               </v-text-field>
 
-              <v-btn
-                block
-                :loading="handlerStore.loadingBtn"
-                :disabled="handlerStore.loadingBtn"
-                class="tw:bg-secondary-dark! tw:dark:bg-secondary-dark! tw:text-white! tw:rounded-md! tw:mt-4!"
-                @click="onFormSubmit"
-              >
-                <icon-check class="tw:text-[18px]" />
-                <span class="tw:mr-1!">{{
-                  editingId ? "ذخیره" : "افزودن"
-                }}</span>
-              </v-btn>
+              <div class="tw:flex tw:items-center tw:gap-2 tw:mt-4!">
+                <v-btn
+                  v-if="
+                    !editingId
+                      ? hasPermission('age-categories.create')
+                      : hasPermission('age-categories.update')
+                  "
+                  block
+                  :loading="handlerStore.loadingBtn"
+                  :disabled="handlerStore.loadingBtn"
+                  class="tw:bg-secondary-dark! tw:dark:bg-secondary-dark! tw:text-white! tw:rounded-md! tw:flex-1"
+                  @click="onFormSubmit"
+                >
+                  <icon-check class="tw:text-[18px]" />
+                  <span class="tw:mr-1!">{{
+                    editingId ? "ذخیره" : "افزودن"
+                  }}</span>
+                </v-btn>
+                <v-btn
+                  v-if="editingId"
+                  variant="outlined"
+                  class="tw:rounded-md!"
+                  @click="openCreateMode"
+                >
+                  انصراف
+                </v-btn>
+              </div>
             </v-form>
           </v-card-text>
         </v-card>
@@ -302,6 +329,10 @@
                   </div>
                 </v-col>
 
+                <v-col v-if="row.lock" cols="12">
+                  <AdvisoryChip :advisory="row.lock" />
+                </v-col>
+
                 <v-col
                   cols="12"
                   class="tw:flex tw:items-center tw:justify-end tw:gap-2"
@@ -311,7 +342,7 @@
                     size="x-small"
                     variant="outlined"
                     :loading="row.saving"
-                    :disabled="row.saving"
+                    :disabled="row.saving || !!row.lock"
                     @click="onCutoffSubmit(row)"
                   >
                     <icon-check class="tw:text-[16px]" />
@@ -319,18 +350,30 @@
                       row.id === null ? "ثبت" : "ویرایش"
                     }}</span>
                   </v-btn>
-                  <v-btn
+                  <v-tooltip
                     v-if="
                       row.id === null || hasPermission('age-categories.delete')
                     "
-                    size="x-small"
-                    variant="outlined"
-                    :disabled="row.saving"
-                    @click="onCutoffDelete(row)"
+                    location="top"
+                    :disabled="!row.lock"
                   >
-                    <icon-trash class="tw:text-[16px]" />
-                    <span class="tw:mr-1!">حذف</span>
-                  </v-btn>
+                    <template #activator="{ props }">
+                      <span v-bind="props">
+                        <v-btn
+                          size="x-small"
+                          variant="outlined"
+                          :disabled="row.saving || !!row.lock"
+                          @click="onCutoffDelete(row)"
+                        >
+                          <icon-trash class="tw:text-[16px]" />
+                          <span class="tw:mr-1!">حذف</span>
+                        </v-btn>
+                      </span>
+                    </template>
+                    <span class="tw:text-xs tw:p-2">{{
+                      row.lock?.message
+                    }}</span>
+                  </v-tooltip>
                 </v-col>
               </v-row>
             </div>
@@ -457,22 +500,36 @@
 <script setup lang="ts">
 import { useAgeCategoryStore } from "~/store/ageCategory";
 import { useHandlerStore } from "~/store/handler";
-import { useDeopdownStore } from "~/store/dropdown";
+import { useDropdownStore } from "~/store/dropdown";
 
 interface CutoffRow {
   key: string;
   id: number | null;
   seasonId: number | string | null;
   minBirthDate: string;
+  lock?: any;
   saving?: boolean;
 }
 
 const ageCategoryStore = useAgeCategoryStore();
 const handlerStore = useHandlerStore();
-const dropdownStore = useDeopdownStore();
+const dropdownStore = useDropdownStore();
 
 // ─── Permissions ──
 const { hasPermission } = usePermission();
+
+const editingId = ref<number | null>(null);
+const showSideForm = computed(
+  () =>
+    hasPermission("age-categories.create") ||
+    (hasPermission("age-categories.update") && editingId.value !== null),
+);
+
+const nameRules = [
+  (v: string) =>
+    (!!v && v.trim().length >= 2 && v.trim().length <= 100) ||
+    "نام رده سنی باید بین ۲ تا ۱۰۰ کاراکتر باشد",
+];
 
 const { setPageTitle } = usePageTitle();
 watchEffect(() => {
@@ -519,7 +576,9 @@ const confirmDelete = (item: any) => {
 };
 
 const onDeleteConfirm = () => {
-  ageCategoryStore.deleteAgeCategory(deleteTarget.value.id).then(() => {
+  if (!deleteTarget.value) return;
+  ageCategoryStore.deleteAgeCategory(deleteTarget.value.id).then((ok) => {
+    if (!ok) return;
     deleteDialogOpen.value = false;
     deleteTarget.value = null;
     loadAgeCategories();
@@ -527,7 +586,6 @@ const onDeleteConfirm = () => {
 };
 
 // ─── Create / Edit ──
-const editingId = ref<number | null>(null);
 const formRef = ref<any>(null);
 
 const defaultForm = () => ({
@@ -557,10 +615,12 @@ const loadCutoffs = async (categoryId: number) => {
     id: c.id,
     seasonId: c.seasonId,
     minBirthDate: c.minBirthDate ?? "",
+    lock: c.lock ?? null,
   }));
 };
 
 const canEditRow = (row: CutoffRow) =>
+  !row.lock &&
   hasPermission(
     row.id === null ? "age-categories.create" : "age-categories.update",
   );
@@ -598,10 +658,13 @@ const onCutoffSubmit = async (row: CutoffRow) => {
         loadAgeCategories();
       }
     } else {
-      await ageCategoryStore.updateCutoff(row.id, {
+      const updated = await ageCategoryStore.updateCutoff(row.id, {
         seasonId: row.seasonId,
         minBirthDate: row.minBirthDate,
       });
+      if (!updated && editingId.value) {
+        await loadCutoffs(editingId.value);
+      }
     }
   } finally {
     row.saving = false;
@@ -609,6 +672,7 @@ const onCutoffSubmit = async (row: CutoffRow) => {
 };
 
 const onCutoffDelete = (row: CutoffRow) => {
+  if (row.lock) return;
   if (row.id === null) {
     cutoffRows.value = cutoffRows.value.filter((r) => r.key !== row.key);
     return;
@@ -620,12 +684,12 @@ const onCutoffDelete = (row: CutoffRow) => {
 const onCutoffDeleteConfirm = async () => {
   const target = cutoffDeleteTarget.value;
   if (!target || target.id === null) return;
-  await ageCategoryStore.deleteCutoff(target.id).then(() => {
-    cutoffRows.value = cutoffRows.value.filter((r) => r.key !== target.key);
-    cutoffDeleteDialogOpen.value = false;
-    cutoffDeleteTarget.value = null;
-    loadAgeCategories();
-  });
+  const ok = await ageCategoryStore.deleteCutoff(target.id);
+  if (!ok) return;
+  cutoffRows.value = cutoffRows.value.filter((r) => r.key !== target.key);
+  cutoffDeleteDialogOpen.value = false;
+  cutoffDeleteTarget.value = null;
+  loadAgeCategories();
 };
 
 const openCreateMode = () => {
@@ -646,8 +710,9 @@ const openEdit = (id: number) => {
 };
 
 const onFormSubmit = () => {
-  if (!form.name) {
-    handlerStore.setError("لطفا تمام فیلدهای الزامی را پر کنید.");
+  const trimmedName = form.name.trim();
+  if (trimmedName.length < 2 || trimmedName.length > 100) {
+    handlerStore.setError("نام رده سنی باید بین ۲ تا ۱۰۰ کاراکتر باشد.");
     return;
   }
 
@@ -655,11 +720,12 @@ const onFormSubmit = () => {
     if (!valid) return;
 
     const payload: any = {
-      name: form.name,
+      name: trimmedName,
     };
 
     if (editingId.value) {
-      ageCategoryStore.updateAgeCategory(editingId.value, payload).then(() => {
+      ageCategoryStore.updateAgeCategory(editingId.value, payload).then((updated) => {
+        if (!updated) return;
         editingId.value = null;
         cutoffRows.value = [];
         Object.assign(form, defaultForm());
@@ -678,9 +744,10 @@ const onFormSubmit = () => {
 
 // ─── Init ──
 onMounted(() => {
+  if (!hasPermission("age-categories.view")) return;
   loadAgeCategories();
   if (dropdownStore.seasonsResult.length === 0) {
-    dropdownStore.getSeasons();
+    dropdownStore.getSeasons({ page: 1, pageSize: 100 });
   }
 });
 </script>

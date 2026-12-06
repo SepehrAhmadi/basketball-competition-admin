@@ -50,7 +50,7 @@ state.loading.value = false
       });
   };
 
-  const createSeason = (value: any) => {
+  const createSeason = (value: any): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -58,18 +58,20 @@ state.loading.value = false
       .post("/seasons", value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
       });
   };
 
-  const updateSeason = (id: number, value: any) => {
+  const updateSeason = (id: number, value: any): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -77,18 +79,20 @@ state.loading.value = false
       .put(`/seasons/${id}`, value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
       });
   };
 
-  const deleteSeason = (id: number) => {
+  const deleteSeason = (id: number): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -96,11 +100,13 @@ state.loading.value = false
       .delete(`/seasons/${id}`)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;

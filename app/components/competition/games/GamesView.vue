@@ -25,15 +25,29 @@
       </v-col>
     </v-row>
 
-    <!-- Create lock -->
+    <!-- Create lock (only when side panel isn't already showing it) -->
     <v-alert
-      v-if="gameStore.gameLock"
+      v-if="gameStore.gameLock && !perms.gamesCreate && !perms.gamesUpdate"
       type="warning"
       variant="tonal"
       density="compact"
       class="tw:text-[12px]! tw:mb-4!"
     >
-      {{ gameStore.gameLock.message }}
+      <div class="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:flex-wrap">
+        <span>{{ gameStore.gameLock.message }}</span>
+        <v-btn
+          v-if="
+            perms.leaguesUpdate &&
+            (gameStore.gameLock.code === 'FORMAT_NOT_SET' ||
+              gameStore.gameLock.code === 'FORMAT_NOT_GROUPED')
+          "
+          size="x-small"
+          variant="outlined"
+          @click="selection.goEditStructure()"
+        >
+          ویرایش ساختار
+        </v-btn>
+      </div>
     </v-alert>
 
     <!-- Loading / empty -->
@@ -119,7 +133,7 @@ import { useCompetition } from "~/composables/competition/useCompetitionContext"
 
 const competition = useCompetition();
 // Refs must be top-level bindings to be unwrapped in the template.
-const { games, gameActions, gameStore, dropdownStore, perms, isMobile } =
+const { games, gameActions, gameStore, dropdownStore, perms, isMobile, selection } =
   competition;
 const { gameFilters, gamePage, gamePageSize, gameTotal } = games;
 const {

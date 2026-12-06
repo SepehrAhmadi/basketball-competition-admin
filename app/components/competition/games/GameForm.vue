@@ -21,6 +21,16 @@
         {{ gameStore.gameLock.message }}
       </v-alert>
 
+      <v-alert
+        v-else-if="gameFormMode === 'create' && !perms.gamesCreate"
+        type="info"
+        variant="tonal"
+        density="compact"
+        class="tw:text-[12px]!"
+      >
+        برای ویرایش زمان‌بندی، دکمه ویرایش زمان‌بندی بازی را بزنید.
+      </v-alert>
+
       <v-form v-else>
         <!-- حالت ویرایش: فقط خواندنی -->
         <div
@@ -46,8 +56,19 @@
           density="compact"
           class="tw:text-[12px]! tw:mb-3!"
         >
-          برگزاری مجدد بازی کنسل‌شده‌ی شماره
-          {{ rescheduleSource.id }}
+          <div class="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:flex-wrap">
+            <span>
+              برگزاری مجدد بازی کنسل‌شده‌ی شماره {{ rescheduleSource.id }}
+            </span>
+            <v-btn
+              size="x-small"
+              variant="outlined"
+              @click="swapRescheduleTeams()"
+            >
+              <icon-exchange class="tw:text-[14px]" />
+              <span class="tw:mr-1!">جابه‌جایی میزبان/میهمان</span>
+            </v-btn>
+          </div>
         </v-alert>
 
         <template v-if="gameFormMode !== 'edit'">
@@ -134,7 +155,10 @@
                 class="tw:text-[12px]!"
               >
                 <span class="tw:flex tw:items-center tw:gap-1.5">
-                  <icon-circle class="tw:text-[8px] tw:text-red-500" />
+                  <icon-circle
+                    class="tw:text-[8px]"
+                    :class="pairBlocked ? 'tw:text-red-500' : 'tw:text-green-500'"
+                  />
                   <span>
                     {{ pairCount }} از {{ pairMax }} بازی بین این دو تیم ثبت شده
                     است
@@ -232,7 +256,7 @@
 import { useCompetition } from "~/composables/competition/useCompetitionContext";
 
 const competition = useCompetition();
-const { gameStore, handlerStore } = competition;
+const { gameStore, handlerStore, perms } = competition;
 const {
   gameForm,
   editingGame,
@@ -246,6 +270,7 @@ const {
   homeOptions,
   awayOptions,
   onFormGroupChange,
+  swapRescheduleTeams,
   resetGameForm,
   submitGameForm,
 } = competition.gameForm;

@@ -10,7 +10,7 @@
         >
           <icon-cup class="tw:text-[25px]" />
           <div class="tw:text-[15px]! tw:font-bold!">
-            {{ league.name }}
+            {{ league.series.name }}
           </div>
         </div>
         <div class="tw:flex tw:items-center tw:gap-1">

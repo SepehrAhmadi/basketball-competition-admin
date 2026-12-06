@@ -1,11 +1,13 @@
 import { useApi } from "~/composables/useApi";
 import type { useUserState } from "./state";
 import { useHandlerStore } from "../handler";
+import { useAuthStore } from "../auth";
 
 type StateType = ReturnType<typeof useUserState>;
 
 export function useUserActions(state: StateType) {
   const handlerStore = useHandlerStore();
+  const authStore = useAuthStore();
 
   const getUsers = (params: any) => {
     const axios = useApi();
@@ -50,7 +52,7 @@ state.loading.value = false
       });
   };
 
-  const createUser = (value: any) => {
+  const createUser = (value: any): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -58,18 +60,20 @@ state.loading.value = false
       .post("/admin/users", value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
       });
   };
 
-  const updateUser = (id: number, value: any) => {
+  const updateUser = (id: number, value: any): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -77,18 +81,20 @@ state.loading.value = false
       .put(`/admin/users/${id}`, value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
       });
   };
 
-  const deleteUser = (id: number) => {
+  const deleteUser = (id: number): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -96,18 +102,20 @@ state.loading.value = false
       .delete(`/admin/users/${id}`)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
       });
   };
 
-  const resetPassword = (id: number, newPassword: string) => {
+  const resetPassword = (id: number, newPassword: string): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -115,11 +123,13 @@ state.loading.value = false
       .patch(`/admin/users/${id}/password`, { newPassword })
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
@@ -213,6 +223,18 @@ state.loading.value = false
   // ─── Self profile (/users/me) ──
   const getMe = getCurrentUser;
 
+  const syncAdminUser = (profile: any) => {
+    if (!profile) return;
+    authStore.adminUser = {
+      ...(authStore.adminUser ?? {}),
+      fullName: profile.fullName ?? authStore.adminUser?.fullName,
+      avatarUrl:
+        profile.avatarUrl !== undefined
+          ? profile.avatarUrl
+          : authStore.adminUser?.avatarUrl,
+    };
+  };
+
   const updateMe = (value: any) => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
@@ -222,6 +244,7 @@ state.loading.value = false
       .then((res) => {
         state.currentUser.value =
           res.data?.data ?? state.currentUser.value;
+        syncAdminUser(state.currentUser.value);
         handlerStore.setSuccess(res.data.message);
         return state.currentUser.value;
       })
@@ -229,13 +252,14 @@ state.loading.value = false
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return null;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
       });
   };
 
-  const uploadAvatar = (formData: FormData) => {
+  const uploadAvatar = (formData: FormData): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -244,44 +268,57 @@ state.loading.value = false
         headers: { "Content-Type": "multipart/form-data" },
       })
       .then((res) => {
-        state.currentUser.value =
-          res.data?.data ?? state.currentUser.value;
+        const avatarUrl = res.data?.data?.avatarUrl ?? null;
+        if (state.currentUser.value) {
+          state.currentUser.value = {
+            ...state.currentUser.value,
+            avatarUrl,
+          };
+        }
+        syncAdminUser({ avatarUrl });
         handlerStore.setSuccess(res.data.message);
-        return state.currentUser.value;
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
       });
   };
 
-  const removeAvatar = () => {
+  const removeAvatar = (): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
     return axios
       .delete("/users/me/avatar")
       .then((res) => {
-        state.currentUser.value =
-          res.data?.data ?? state.currentUser.value;
+        if (state.currentUser.value) {
+          state.currentUser.value = {
+            ...state.currentUser.value,
+            avatarUrl: null,
+          };
+        }
+        syncAdminUser({ avatarUrl: null });
         handlerStore.setSuccess(res.data.message);
-        return state.currentUser.value;
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
       });
   };
 
-  const changePassword = (value: any) => {
+  const changePassword = (value: any): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -289,18 +326,20 @@ state.loading.value = false
       .patch("/users/me/password", value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
       });
   };
 
-  const deleteMe = () => {
+  const deleteMe = (): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -309,11 +348,13 @@ state.loading.value = false
       .then((res) => {
         state.currentUser.value = null;
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;

@@ -1,15 +1,23 @@
 <template>
-  <div>
-    <v-row>
-      <!-- ── Cards side (8 cols) ── -->
-      <v-col
-        cols="12"
-        :md="
-          !hasPermission('seasons.create') && !hasPermission('seasons.update')
-            ? 12
-            : 8
-        "
-      >
+  <div dir="rtl">
+    <v-row v-if="!hasPermission('seasons.view')">
+      <v-col cols="12">
+        <v-card class="tw:rounded-xl!">
+          <v-card-text
+            class="tw:flex tw:flex-col tw:items-center tw:justify-center tw:gap-2 tw:py-16!"
+          >
+            <icon-lock class="tw:text-[35px] tw:text-color-lighter" />
+            <div class="tw:text-color-lighter tw:text-[14px]">
+              شما دسترسی لازم برای مشاهده این بخش را ندارید.
+            </div>
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
+
+    <v-row v-else>
+      <!-- ── Cards side ── -->
+      <v-col cols="12" :md="showSideForm ? 8 : 12">
         <!-- ── Toolbar card ── -->
         <v-card class="tw:rounded-xl! tw:mb-4!">
           <v-card-text>
@@ -18,49 +26,26 @@
                 <BackBtn class="tw:w-full!" />
               </v-col>
 
-              <v-col cols="6" sm="4">
-                <div class="tw:relative!">
-                  <label
-                    v-if="filterFromDate"
-                    for="filterFromDate"
-                    class="tw:text-[11px] tw:absolute! tw:bg-white! tw:dark:bg-primary-dark! tw:start-3 tw:-top-1.75 tw:z-10! tw:text-color-reverse"
-                    >از تاریخ</label
-                  >
-                  <date-picker
-                    v-model="filterFromDate"
-                    id="filterFromDate"
-                    simple
-                    placeholder="از تاریخ"
-                    format="jYYYY/jMM/jDD"
-                    display-format="jYYYY/jMM/jDD"
-                    class="default-scroll tw:text-gray-300! tw:text-[14px]! tw:text-center!"
-                    color="#1d202e"
-                    @change="onFilterChange"
-                    clearable
-                  />
-                </div>
+              <v-col cols="12" sm="8">
+                <v-select
+                  v-model="selectedStatus"
+                  :items="dropdownStore.seasonStatuses"
+                  item-title="label"
+                  item-value="value"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  clearable
+                  dir="rtl"
+                  no-data-text="موردی یافت نشد"
+                  @update:model-value="onFilterChange"
+                >
+                  <template #label>
+                    <span class="tw:text-[12px]">وضعیت فصل</span>
+                  </template>
+                </v-select>
               </v-col>
-              <v-col cols="6" sm="4">
-                <div class="tw:relative!">
-                  <label
-                    v-if="filterToDate"
-                    for="filterToDate"
-                    class="tw:text-[11px] tw:absolute! tw:bg-white! tw:dark:bg-primary-dark! tw:start-3 tw:-top-1.75 tw:z-10! tw:text-color-reverse"
-                    >تا تاریخ</label
-                  >
-                  <date-picker
-                    v-model="filterToDate"
-                    id="filterToDate"
-                    simple
-                    placeholder="تا تاریخ"
-                    format="jYYYY/jMM/jDD"
-                    display-format="jYYYY/jMM/jDD"
-                    class="default-scroll tw:text-gray-300! tw:text-[14px]! tw:text-center!"
-                    color="#1d202e"
-                    @change="onFilterChange"
-                  />
-                </div>
-              </v-col>
+
               <v-col cols="12" sm="2">
                 <v-btn
                   v-if="hasPermission('seasons.create')"
@@ -102,11 +87,11 @@
             md="6"
           >
             <v-card rounded="lg" class="tw:relative! tw:p-4!">
-              <div class="tw:flex tw:justify-between tw:items-center">
-                <div class="tw:text-[16px]! tw:font-bold!">
+              <div class="tw:flex tw:justify-between tw:items-center tw:gap-2">
+                <div class="tw:text-[16px]! tw:font-bold! tw:truncate">
                   {{ item.name }}
                 </div>
-                <div>
+                <div class="tw:flex tw:items-center tw:gap-1 tw:shrink-0">
                   <v-chip
                     size="x-small"
                     variant="tonal"
@@ -116,11 +101,6 @@
                   </v-chip>
                 </div>
               </div>
-              <div
-                class="tw:w-full! tw:flex! tw:justify-between! tw:items-start!"
-              >
-                <div></div>
-              </div>
 
               <div
                 class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]! tw:mt-2!"
@@ -128,7 +108,7 @@
                 تاریخ شروع: {{ item.startDate }}
               </div>
               <div
-                class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]! tw:mt-1!"
+                class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]! tw:mt-2!"
               >
                 تاریخ پایان: {{ item.endDate }}
               </div>
@@ -147,7 +127,7 @@
                         size="small"
                         variant="text"
                         rounded="0"
-                        class="tw:min-w-2! "
+                        class="tw:min-w-2!"
                         @click="openEdit(item.id)"
                       >
                         <icon-edit-box class="tw:text-[16px]" />
@@ -160,18 +140,22 @@
                     location="top"
                   >
                     <template #activator="{ props }">
-                      <v-btn
-                        v-bind="props"
-                        size="small"
-                        variant="text"
-                        rounded="0"
-                        class="tw:min-w-2! tw:border-s! tw:border-gray-300! tw:dark:border-gray-600!"
-                        @click="confirmDelete(item)"
-                      >
-                        <icon-trash class="tw:text-[16px]" />
-                      </v-btn>
+                      <span v-bind="props">
+                        <v-btn
+                          size="small"
+                          variant="text"
+                          rounded="0"
+                          :disabled="!!item.deleteLock"
+                          class="tw:min-w-2! tw:border-s! tw:border-gray-300! tw:dark:border-gray-600!"
+                          @click="confirmDelete(item)"
+                        >
+                          <icon-trash class="tw:text-[16px]" />
+                        </v-btn>
+                      </span>
                     </template>
-                    <span class="tw:text-xs tw:p-2">حذف</span>
+                    <span class="tw:text-xs tw:p-2">{{
+                      item.deleteLock?.message ?? "حذف"
+                    }}</span>
                   </v-tooltip>
                 </div>
               </div>
@@ -180,11 +164,7 @@
         </v-row>
 
         <!-- ── Pagination ── -->
-        <v-card
-          rounded="lg"
-          class="tw:mt-4!"
-          v-if="totalItems > pageSize / page"
-        >
+        <v-card rounded="lg" class="tw:mt-4!" v-if="totalItems > pageSize">
           <Pagination
             v-model:page="page"
             v-model:items-per-page="pageSize"
@@ -194,14 +174,8 @@
         </v-card>
       </v-col>
 
-      <!-- ── Form side (3 cols) ── -->
-      <v-col
-        cols="12"
-        md="4"
-        v-if="
-          hasPermission('seasons.create') || hasPermission('seasons.update')
-        "
-      >
+      <!-- ── Form side ── -->
+      <v-col v-if="showSideForm" cols="12" md="4">
         <v-card class="tw:rounded-xl!">
           <v-card-title
             class="tw:flex! tw:items-center! tw:gap-1! tw:text-[14px]! tw:font-bold! tw:mb-2!"
@@ -230,7 +204,7 @@
                 variant="outlined"
                 density="compact"
                 hide-details
-                :rules="[(v: string) => !!v || '']"
+                :rules="nameRules"
               >
                 <template #label>
                   <span class="tw:text-[12px]">نام فصل</span>
@@ -292,32 +266,59 @@
                 />
               </div>
 
-              <div class="tw:mt-1! tw:mr-1.5!">
-                <v-switch
-                  v-model="form.isActive"
-                  color="secondary"
-                  hide-details
-                  density="compact"
-                  size="x-small"
+              <div class="tw:mt-2! tw:mr-1.5!">
+                <v-tooltip
+                  location="top"
+                  :disabled="!editingStatusLock"
                 >
-                  <template #label>
-                    <span class="tw:text-[14px]">فعال</span>
+                  <template #activator="{ props }">
+                    <span v-bind="props" class="tw:inline-block">
+                      <v-switch
+                        v-model="form.isActive"
+                        color="secondary"
+                        hide-details
+                        density="compact"
+                        size="x-small"
+                        :disabled="!!editingStatusLock"
+                      >
+                        <template #label>
+                          <span class="tw:text-[14px]">فعال</span>
+                        </template>
+                      </v-switch>
+                    </span>
                   </template>
-                </v-switch>
+                  <span class="tw:text-xs tw:p-2">{{
+                    editingStatusLock?.message
+                  }}</span>
+                </v-tooltip>
+
+                <div v-if="editingStatusLock" class="tw:mt-1!">
+                  <AdvisoryChip :advisory="editingStatusLock" />
+                </div>
               </div>
 
-              <v-btn
-                block
-                :loading="handlerStore.loadingBtn"
-                :disabled="handlerStore.loadingBtn"
-                class="tw:bg-secondary-dark! tw:dark:bg-secondary-dark! tw:text-white! tw:rounded-md! tw:mt-4!"
-                @click="onFormSubmit"
-              >
-                <icon-check class="tw:text-[18px]" />
-                <span class="tw:mr-1!">{{
-                  editingId ? "ذخیره" : "افزودن"
-                }}</span>
-              </v-btn>
+              <div class="tw:flex tw:items-center tw:gap-2 tw:mt-4!">
+                <v-btn
+                  block
+                  :loading="handlerStore.loadingBtn"
+                  :disabled="handlerStore.loadingBtn"
+                  class="tw:bg-secondary-dark! tw:dark:bg-secondary-dark! tw:text-white! tw:rounded-md! tw:flex-1"
+                  @click="onFormSubmit"
+                >
+                  <icon-check class="tw:text-[18px]" />
+                  <span class="tw:mr-1!">{{
+                    editingId ? "ذخیره" : "افزودن"
+                  }}</span>
+                </v-btn>
+                <v-btn
+                  v-if="editingId"
+                  variant="outlined"
+                  class="tw:rounded-md!"
+                  @click="openCreateMode"
+                >
+                  انصراف
+                </v-btn>
+              </div>
             </v-form>
           </v-card-text>
         </v-card>
@@ -388,11 +389,12 @@
 <script setup lang="ts">
 import { useSeasonStore } from "~/store/season";
 import { useHandlerStore } from "~/store/handler";
+import { useDropdownStore } from "~/store/dropdown";
 
 const seasonStore = useSeasonStore();
 const handlerStore = useHandlerStore();
+const dropdownStore = useDropdownStore();
 
-// ─── Permissions (in-memory session, SUPER_ADMIN bypasses via adminLevel) ──
 const { hasPermission } = usePermission();
 
 const { setPageTitle } = usePageTitle();
@@ -400,14 +402,24 @@ watchEffect(() => {
   setPageTitle("مدیریت فصل‌ها");
 });
 
+const editingId = ref<number | null>(null);
+const showSideForm = computed(
+  () =>
+    hasPermission("seasons.create") ||
+    (hasPermission("seasons.update") && editingId.value !== null),
+);
+
+const editingStatusLock = computed(() =>
+  editingId.value ? seasonStore.seasonDetail?.statusLock ?? null : null,
+);
+
 // ─── Pagination ──
 const page = ref<number>(1);
 const pageSize = ref<number>(8);
 const totalItems = computed(() => seasonStore.seasonListMeta?.total ?? 0);
 
-// ─── Date Range Filter ──
-const filterFromDate = ref<string>("");
-const filterToDate = ref<string>("");
+// ─── Status Filter ──
+const selectedStatus = ref<string | null>(null);
 
 const onFilterChange = () => {
   page.value = 1;
@@ -416,12 +428,12 @@ const onFilterChange = () => {
 
 // ─── Data Loading ──
 const loadSeasons = () => {
-  const params: any = {
+  if (!hasPermission("seasons.view")) return;
+  const params: Record<string, any> = {
     page: page.value,
     pageSize: pageSize.value,
   };
-  if (filterFromDate.value) params.fromDate = filterFromDate.value;
-  if (filterToDate.value) params.toDate = filterToDate.value;
+  if (selectedStatus.value) params.status = selectedStatus.value;
 
   seasonStore.getSeasons(params);
 };
@@ -431,12 +443,15 @@ const deleteDialogOpen = ref<boolean>(false);
 const deleteTarget = ref<any>(null);
 
 const confirmDelete = (item: any) => {
+  if (item.deleteLock) return;
   deleteTarget.value = item;
   deleteDialogOpen.value = true;
 };
 
 const onDeleteConfirm = () => {
-  seasonStore.deleteSeason(deleteTarget.value.id).then(() => {
+  if (!deleteTarget.value) return;
+  seasonStore.deleteSeason(deleteTarget.value.id).then((ok) => {
+    if (!ok) return;
     deleteDialogOpen.value = false;
     deleteTarget.value = null;
     loadSeasons();
@@ -444,8 +459,12 @@ const onDeleteConfirm = () => {
 };
 
 // ─── Create / Edit ──
-const editingId = ref<number | null>(null);
 const formRef = ref<any>(null);
+
+const nameRules = [
+  (v: string) =>
+    (!!v && v.trim().length >= 2) || "نام فصل باید حداقل ۲ کاراکتر باشد",
+];
 
 const defaultForm = () => ({
   name: "",
@@ -458,6 +477,7 @@ const form = reactive(defaultForm());
 
 const openCreateMode = () => {
   editingId.value = null;
+  seasonStore.seasonDetail = null;
   Object.assign(form, defaultForm());
 };
 
@@ -474,8 +494,17 @@ const openEdit = (id: number) => {
 };
 
 const onFormSubmit = () => {
-  if (!form.name || !form.startDate || !form.endDate) {
+  const trimmedName = form.name.trim();
+  if (!trimmedName || !form.startDate || !form.endDate) {
     handlerStore.setError("لطفا تمام فیلدهای الزامی را پر کنید.");
+    return;
+  }
+  if (trimmedName.length < 2) {
+    handlerStore.setError("نام فصل باید حداقل ۲ کاراکتر باشد.");
+    return;
+  }
+  if (form.endDate < form.startDate) {
+    handlerStore.setError("تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.");
     return;
   }
 
@@ -483,20 +512,23 @@ const onFormSubmit = () => {
     if (!valid) return;
 
     const payload: any = {
-      name: form.name,
+      name: trimmedName,
       startDate: form.startDate,
       endDate: form.endDate,
       isActive: form.isActive,
     };
 
     if (editingId.value) {
-      seasonStore.updateSeason(editingId.value, payload).then(() => {
+      seasonStore.updateSeason(editingId.value, payload).then((ok) => {
+        if (!ok) return;
         editingId.value = null;
+        seasonStore.seasonDetail = null;
         Object.assign(form, defaultForm());
         loadSeasons();
       });
     } else {
-      seasonStore.createSeason(payload).then(() => {
+      seasonStore.createSeason(payload).then((ok) => {
+        if (!ok) return;
         Object.assign(form, defaultForm());
         loadSeasons();
       });
@@ -506,6 +538,10 @@ const onFormSubmit = () => {
 
 // ─── Init ──
 onMounted(() => {
+  if (!hasPermission("seasons.view")) return;
+  if (dropdownStore.seasonStatuses.length === 0) {
+    dropdownStore.getSeasonStatuses();
+  }
   loadSeasons();
 });
 </script>

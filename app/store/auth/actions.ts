@@ -58,11 +58,20 @@ export function useAuthActions(state: StateType) {
 
     return axios
       .post("/auth/refresh-token", {}, { withCredentials: true })
-      .then((res) => {
+      .then(async (res) => {
         const token = res.data?.data?.accessToken;
         if (token) {
           setSession(token);
-          state.adminUser.value = res.data.data?.user ?? null;
+          if (res.data.data?.user) {
+            state.adminUser.value = res.data.data.user;
+          } else {
+            try {
+              const me = await axios.get("/users/me");
+              state.adminUser.value = me.data?.data ?? null;
+            } catch {
+              state.adminUser.value = null;
+            }
+          }
         } else {
           clearSession();
         }

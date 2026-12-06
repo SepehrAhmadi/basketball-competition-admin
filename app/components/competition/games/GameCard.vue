@@ -22,8 +22,19 @@
         </span>
       </div>
       <div class="tw:flex tw:items-center tw:gap-1 tw:shrink-0">
+        <v-chip size="x-small" variant="outlined">
+          #{{ game.id }}
+        </v-chip>
         <v-chip v-if="game.group" size="x-small" variant="tonal">
           {{ game.group.name }}
+        </v-chip>
+        <v-chip
+          v-if="game.resultType === 'FORFEIT'"
+          size="x-small"
+          color="warning"
+          variant="tonal"
+        >
+          فورفیت
         </v-chip>
         <v-tooltip location="top" :disabled="!game.cancelReason">
           <template #activator="{ props: tipProps }">
@@ -68,6 +79,14 @@
         >
           {{ game.homeTeam.organization?.name ?? "—" }}
         </div>
+        <v-chip
+          v-if="game.homeTeam.teamStatus === 'DELETED'"
+          size="x-small"
+          color="error"
+          variant="tonal"
+        >
+          حذف‌شده
+        </v-chip>
       </div>
 
       <!-- Center: score or VS -->
@@ -129,7 +148,22 @@
         >
           {{ game.awayTeam.organization?.name ?? "—" }}
         </div>
+        <v-chip
+          v-if="game.awayTeam.teamStatus === 'DELETED'"
+          size="x-small"
+          color="error"
+          variant="tonal"
+        >
+          حذف‌شده
+        </v-chip>
       </div>
+    </div>
+
+    <div
+      v-if="game.resultNote"
+      class="tw:text-[11px] tw:text-color-lighter tw:mt-3! tw:bg-black/5 tw:dark:bg-white/5 tw:rounded-md tw:px-2.5! tw:py-1.5!"
+    >
+      یادداشت نتیجه: {{ game.resultNote }}
     </div>
 
     <div class="tw:flex tw:justify-end tw:mt-6!">
@@ -222,19 +256,14 @@
                       >
                     </div>
                   </v-list-item>
-                  <v-list-item
-                    v-if="hasIssue(game, 'RESULT_PENDING')"
-                    class="tw:m-h-10!"
-                  >
-                    <div
-                      class="tw:flex tw:items-center tw:gap-2 tw:text-[12px] tw:text-orange-600"
-                    >
-                      <icon-circle class="tw:text-[10px] tw:text-orange-500" />
-                      <span>تاریخ بازی گذشته و نتیجه ثبت نشده است.</span>
+                  <v-list-item v-if="game.resultNote" class="tw:m-h-10!">
+                    <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
+                      <icon-circle class="tw:text-[10px] tw:text-gray-400" />
+                      <span>یادداشت نتیجه: {{ game.resultNote }}</span>
                     </div>
                   </v-list-item>
                   <v-list-item
-                    v-for="(issue, i) in otherIssues(game)"
+                    v-for="(issue, i) in game.issues ?? []"
                     :key="`${issue.code}-${i}`"
                     class="tw:m-h-10!"
                   >

@@ -32,6 +32,36 @@
           </div>
         </v-col>
       </v-row>
+      <div
+        v-if="
+          (summary.resultPending ?? 0) > 0 ||
+          (summary.unfinished ?? 0) > 0 ||
+          (summary.issues?.length ?? 0) > 0
+        "
+        class="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mt-3!"
+      >
+        <v-chip
+          v-if="(summary.resultPending ?? 0) > 0"
+          size="x-small"
+          color="warning"
+          variant="tonal"
+        >
+          نتیجه ثبت‌نشده: {{ summary.resultPending }}
+        </v-chip>
+        <v-chip
+          v-if="(summary.unfinished ?? 0) > 0"
+          size="x-small"
+          color="info"
+          variant="tonal"
+        >
+          ناتمام: {{ summary.unfinished }}
+        </v-chip>
+        <AdvisoryChip
+          v-for="(issue, i) in summary.issues ?? []"
+          :key="`${issue.code}-${i}`"
+          :advisory="issue"
+        />
+      </div>
     </v-card-text>
   </v-card>
 </template>

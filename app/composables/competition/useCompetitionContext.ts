@@ -4,15 +4,16 @@ import { useGroupStore } from "~/store/group";
 import { useGameStore } from "~/store/game";
 import { useLeagueStore } from "~/store/league";
 import { useHandlerStore } from "~/store/handler";
-import { useDeopdownStore } from "~/store/dropdown";
+import { useDropdownStore } from "~/store/dropdown";
 import type { CompetitionView, PageState } from "./types";
 
 export function createCompetitionContext() {
   const groupStore = useGroupStore();
   const gameStore = useGameStore();
   const leagueStore = useLeagueStore();
-  const dropdownStore = useDeopdownStore();
+  const dropdownStore = useDropdownStore();
   const handlerStore = useHandlerStore();
+  const route = useRoute();
   const { hasPermission } = usePermission();
   const { mobile } = useDisplay();
 
@@ -42,9 +43,15 @@ export function createCompetitionContext() {
     leagueTeamsView: hasPermission("league-teams.view"),
   }));
 
-  const activeView = ref<CompetitionView>(
-    perms.value.groupsView ? "groups" : "games",
-  );
+  const initialView: CompetitionView =
+    route.query.view === "games" && perms.value.gamesView
+      ? "games"
+      : route.query.view === "groups" && perms.value.groupsView
+        ? "groups"
+        : perms.value.groupsView
+          ? "groups"
+          : "games";
+  const activeView = ref<CompetitionView>(initialView);
 
   const canGroups = computed(() => perms.value.groupsView);
   const canGames = computed(() => perms.value.gamesView);

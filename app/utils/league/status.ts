@@ -5,15 +5,17 @@ export interface LeagueStatusOption {
 
 export const LEAGUE_STATUS_OPTIONS: LeagueStatusOption[] = [
   { value: "INACTIVE", label: "غیرفعال" },
-  { value: "REGISTRATION", label: "ثبت‌نام" },
-  { value: "ACTIVE", label: "فعال" },
-  { value: "FINISHED", label: "پایان‌یافته" },
+  { value: "REGISTRATION", label: "در حال ثبت‌نام" },
+  { value: "ACTIVE", label: "در جریان" },
+  { value: "FINISHED", label: "تمام‌شده" },
 ];
 
-export function leagueStatusLabel(status: string | null | undefined): string {
-  return (
-    LEAGUE_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status ?? "—"
-  );
+export function leagueStatusLabel(
+  status: string | null | undefined,
+  options?: LeagueStatusOption[],
+): string {
+  const source = options && options.length > 0 ? options : LEAGUE_STATUS_OPTIONS;
+  return source.find((o) => o.value === status)?.label ?? status ?? "—";
 }
 
 export function leagueStatusColor(status: string | null | undefined): string {

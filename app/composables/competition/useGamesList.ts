@@ -69,20 +69,21 @@ export function useGamesList(ctx: CompetitionContext) {
 
   const onGameGroupFilterChange = () => {
     const id = selectedLeagueId.value;
-    if (id) {
-      dropdownStore
-        .getLeagueTeamDropdown(id, gameFilters.groupId)
-        .then(() => {
-          const ok = dropdownStore.leagueTeamsResult.some(
-            (t: any) => t.value === gameFilters.leagueTeamId,
-          );
-          if (!ok && gameFilters.leagueTeamId !== null) {
-            gameFilters.leagueTeamId = null;
-            onGameFilterChange();
-          }
-        });
+    if (!id) {
+      onGameFilterChange();
+      return;
     }
-    onGameFilterChange();
+    dropdownStore
+      .getLeagueTeamDropdown(id, gameFilters.groupId)
+      .then(() => {
+        const ok = dropdownStore.leagueTeamsResult.some(
+          (t: any) => t.value === gameFilters.leagueTeamId,
+        );
+        if (!ok && gameFilters.leagueTeamId !== null) {
+          gameFilters.leagueTeamId = null;
+        }
+        onGameFilterChange();
+      });
   };
 
   const onGameDateChange = () => {
@@ -122,9 +123,13 @@ export function useGamesList(ctx: CompetitionContext) {
     resetGameFilters();
     gameFilters.groupId = groupId;
     gamePage.value = 1;
-    ctx.activeView.value = "games"; // the view watcher loads the list
-    const id = selectedLeagueId.value;
-    if (id) dropdownStore.getLeagueTeamDropdown(id, groupId);
+    if (ctx.activeView.value === "games") {
+      loadGames();
+      const id = selectedLeagueId.value;
+      if (id) dropdownStore.getLeagueTeamDropdown(id, groupId);
+    } else {
+      ctx.activeView.value = "games"; // the view watcher loads list + filter options
+    }
   };
 
   return {

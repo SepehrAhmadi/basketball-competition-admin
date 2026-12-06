@@ -170,10 +170,16 @@ const {
   canGames,
 } = ctx;
 
+const route = useRoute();
+const router = useRouter();
+
 watch(activeView, (view) => {
   // The hidden form must never keep stale edit data.
   gameForm.resetGameForm();
   board.openCreate();
+  if (route.query.view !== view) {
+    router.replace({ query: { ...route.query, view } });
+  }
   if (view === "games" && selectedLeagueId.value) {
     games.loadGames();
     games.loadFilterOptions();

@@ -2,7 +2,7 @@
   <div class="header-sidebar">
     <v-app-bar
       app
-      color="transparetn"
+      color="transparent"
       class="tw:px-4.5! tw:bg-white! tw:dark:bg-primary-dark!"
     >
       <div class="tw:flex tw:justify-between tw:items-center tw:w-full">
@@ -16,7 +16,6 @@
             <icon-more-vertical
               v-if="rail"
               class="tw:text-[23px] tw:text-secondary-dark tw:dark:text-white"
-              !
             />
             <icon-menu
               v-else
@@ -110,7 +109,7 @@
                 @click="onSubItemClick(item as any, subItem)"
               >
                 <div class="tw:flex tw:justify-center tw:items-center tw:gap-3">
-                  <icon-arrow-down-right
+                  <icon-arrow-down-left
                     class="tw:text-[16px] tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:transition tw:duration-150"
                   />
                   <transition name="slide-text">
@@ -158,6 +157,7 @@ interface SubItem {
   id: string;
   title: string;
   routeName: string;
+  permission?: string;
 }
 
 interface MainItem {
@@ -206,11 +206,13 @@ const menuItems = computed(() => {
       subItems: null,
     },
     {
-      id: "leagues",
-      title: "مدیریت لیگ‌ها",
+      id: "league-management",
+      title: "مدیریت لیگ",
       icon: layerIcon,
-      routeName: "leagues",
-      subItems: null,
+      subItems: [
+        { id: "league-series", title: "مدیریت لیگ‌ها", routeName: "league-series", permission: "league-series.view" },
+        { id: "league-editions", title: "مدیریت دوره‌های لیگ", routeName: "leagues", permission: "leagues.view" },
+      ],
     },
     {
       id: "competition",
@@ -228,16 +230,21 @@ const menuItems = computed(() => {
     },
   ];
 
-  return items.filter((item) => {
-    if (item.id === "users") return hasPermission("users.view");
-    if (item.id === "organizations") return hasPermission("organizations.view");
-    if (item.id === "seasons") return hasPermission("seasons.view");
+  return items.flatMap((item) => {
+    if (item.id === "league-management") {
+      const subItems = item.subItems?.filter(
+        (sub) => sub.permission && hasPermission(sub.permission),
+      );
+      return subItems?.length ? [{ ...item, subItems }] : [];
+    }
+    if (item.id === "users") return hasPermission("users.view") ? [item] : [];
+    if (item.id === "organizations") return hasPermission("organizations.view") ? [item] : [];
+    if (item.id === "seasons") return hasPermission("seasons.view") ? [item] : [];
     if (item.id === "age-categories")
-      return hasPermission("age-categories.view");
-    if (item.id === "teams") return hasPermission("teams.view");
-    if (item.id === "leagues") return hasPermission("leagues.view");
-    if (item.id === "competition") return hasPermission("competition.view");
-    return true;
+      return hasPermission("age-categories.view") ? [item] : [];
+    if (item.id === "teams") return hasPermission("teams.view") ? [item] : [];
+    if (item.id === "competition") return hasPermission("competition.view") ? [item] : [];
+    return [item];
   });
 });
 
@@ -289,15 +296,25 @@ function isAnySubItemActive(item: any) {
 watch(
   () => route.name,
   () => {
+    const currentName = String(route.name ?? "");
     for (const item of menuItems.value) {
-      if (item.routeName === route.name) {
+      if (
+        item.routeName &&
+        (item.routeName === currentName ||
+          (item.routeName !== "index" &&
+            currentName.startsWith(`${item.routeName}-`)))
+      ) {
         activeItem.value = item.id;
         openGroup.value = null;
       }
 
       if (item.subItems) {
         for (const sub of item.subItems) {
-          if (sub.routeName === route.name) {
+          if (
+            sub.routeName &&
+            (sub.routeName === currentName ||
+              currentName.startsWith(`${sub.routeName}-`))
+          ) {
             activeItem.value = sub.id;
             openGroup.value = item.id;
           }

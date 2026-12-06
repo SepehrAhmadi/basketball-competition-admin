@@ -50,43 +50,49 @@ state.loading.value = false
       });
   };
 
-  const createOrganization = (value: any) => {
+  const createOrganization = (value: any): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
-    return axios.post("/admin/organizations", value)
+    return axios
+      .post("/admin/organizations", value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
       });
   };
 
-  const updateOrganization = (id: number, value: any) => {
+  const updateOrganization = (id: number, value: any): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
-    return axios.put(`/admin/organizations/${id}`, value)
+    return axios
+      .put(`/admin/organizations/${id}`, value)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
       });
   };
 
-  const deleteOrganization = (id: number) => {
+  const deleteOrganization = (id: number): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -94,18 +100,20 @@ state.loading.value = false
       .delete(`/admin/organizations/${id}`)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
       });
   };
 
-  const restoreOrganization = (id: number) => {
+  const restoreOrganization = (id: number): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
@@ -113,11 +121,13 @@ state.loading.value = false
       .post(`/admin/organizations/${id}/restore`)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
+        return true;
       })
       .catch((err) => {
         console.log(err);
         const message = err.response?.data?.message || "خطای سرور";
         handlerStore.setError(message);
+        return false;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
