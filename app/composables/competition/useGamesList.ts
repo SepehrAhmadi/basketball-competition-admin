@@ -4,6 +4,7 @@ import type { GameFilterState } from "./types";
 
 const defaultFilters = (): GameFilterState => ({
   search: "",
+  stage: null,
   groupId: null,
   status: null,
   leagueTeamId: null,
@@ -35,6 +36,7 @@ export function useGamesList(ctx: CompetitionContext) {
       pageSize: gamePageSize.value,
     };
     if (gameFilters.search) params.search = gameFilters.search;
+    if (gameFilters.stage) params.stage = gameFilters.stage;
     if (gameFilters.groupId) params.groupId = gameFilters.groupId;
     if (gameFilters.status) params.status = gameFilters.status;
     if (gameFilters.leagueTeamId)

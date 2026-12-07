@@ -1,5 +1,5 @@
 <template>
-  <v-card :ref="setAnchor" class="tw:rounded-xl! tw:h-full!">
+  <v-card :ref="setAnchor" class="tw:rounded-xl! tw:h-full! tw:flex! tw:flex-col!">
     <LeagueStatsCard
       :can-groups="canGroups"
       :is-grouped-format="isGroupedFormat"
@@ -39,6 +39,11 @@
       <v-divider />
       <GameForm />
     </template>
+
+    <template v-else-if="activeView === 'bracket' && perms.bracketsView">
+      <v-divider />
+      <BracketForm class="tw:flex-1 tw:flex tw:flex-col" />
+    </template>
   </v-card>
 </template>
 
@@ -46,6 +51,7 @@
 import LeagueStatsCard from "~/components/competition/league/LeagueStatsCard.vue";
 import GroupForm from "~/components/competition/groups/GroupForm.vue";
 import GameForm from "~/components/competition/games/GameForm.vue";
+import BracketForm from "~/components/competition/bracket/BracketForm.vue";
 import { useCompetition } from "~/composables/competition/useCompetitionContext";
 
 const competition = useCompetition();

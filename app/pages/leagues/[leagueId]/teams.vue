@@ -178,7 +178,7 @@
           >
             <v-card
               rounded="lg"
-              class="tw:px-4! tw:py-6! tw:h-full! tw:flex tw:flex-col tw:items-center tw:justify-center tw:text-center!"
+              class="tw:px-4! tw:py-6! tw:h-full! tw:flex! tw:flex-col! tw:items-center! tw:justify-start! tw:text-center!"
             >
               <v-avatar size="72" class="tw:bg-secondary-dark! tw:p-2!">
                 <v-img

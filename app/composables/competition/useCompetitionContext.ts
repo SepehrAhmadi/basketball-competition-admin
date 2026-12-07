@@ -2,6 +2,7 @@ import { computed, inject, provide, ref } from "vue";
 import { useDisplay } from "vuetify";
 import { useGroupStore } from "~/store/group";
 import { useGameStore } from "~/store/game";
+import { useBracketStore } from "~/store/bracket";
 import { useLeagueStore } from "~/store/league";
 import { useHandlerStore } from "~/store/handler";
 import { useDropdownStore } from "~/store/dropdown";
@@ -10,6 +11,7 @@ import type { CompetitionView, PageState } from "./types";
 export function createCompetitionContext() {
   const groupStore = useGroupStore();
   const gameStore = useGameStore();
+  const bracketStore = useBracketStore();
   const leagueStore = useLeagueStore();
   const dropdownStore = useDropdownStore();
   const handlerStore = useHandlerStore();
@@ -39,23 +41,36 @@ export function createCompetitionContext() {
     gamesUpdate: hasPermission("games.update"),
     gamesResult: hasPermission("games.result"),
     gamesDelete: hasPermission("games.delete"),
+    bracketsView: hasPermission("brackets.view"),
+    bracketsCreate: hasPermission("brackets.create"),
+    bracketsUpdate: hasPermission("brackets.update"),
+    bracketsDelete: hasPermission("brackets.delete"),
     leaguesUpdate: hasPermission("leagues.update"),
     leagueTeamsView: hasPermission("league-teams.view"),
   }));
 
   const initialView: CompetitionView =
-    route.query.view === "games" && perms.value.gamesView
-      ? "games"
-      : route.query.view === "groups" && perms.value.groupsView
-        ? "groups"
-        : perms.value.groupsView
+    route.query.view === "bracket" && perms.value.bracketsView
+      ? "bracket"
+      : route.query.view === "games" && perms.value.gamesView
+        ? "games"
+        : route.query.view === "groups" && perms.value.groupsView
           ? "groups"
-          : "games";
+          : perms.value.groupsView
+            ? "groups"
+            : perms.value.bracketsView
+              ? "bracket"
+              : "games";
   const activeView = ref<CompetitionView>(initialView);
 
   const canGroups = computed(() => perms.value.groupsView);
   const canGames = computed(() => perms.value.gamesView);
-  const hasBothViews = computed(() => canGroups.value && canGames.value);
+  const canBrackets = computed(() => perms.value.bracketsView);
+  const hasBothViews = computed(
+    () =>
+      [canGroups.value, canGames.value, canBrackets.value].filter(Boolean)
+        .length >= 2,
+  );
 
   const format = computed<string | null>(
     () => league.value?.format ?? groupStore.groupLeague?.format ?? null,
@@ -152,6 +167,7 @@ export function createCompetitionContext() {
     loadToken,
     groupStore,
     gameStore,
+    bracketStore,
     leagueStore,
     dropdownStore,
     handlerStore,
@@ -159,6 +175,7 @@ export function createCompetitionContext() {
     perms,
     canGroups,
     canGames,
+    canBrackets,
     hasBothViews,
     format,
     defaultQualifiers,

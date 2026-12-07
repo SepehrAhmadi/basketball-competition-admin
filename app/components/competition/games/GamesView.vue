@@ -38,8 +38,7 @@
         <v-btn
           v-if="
             perms.leaguesUpdate &&
-            (gameStore.gameLock.code === 'FORMAT_NOT_SET' ||
-              gameStore.gameLock.code === 'FORMAT_NOT_GROUPED')
+            gameStore.gameLock.code === 'FORMAT_NOT_SET'
           "
           size="x-small"
           variant="outlined"

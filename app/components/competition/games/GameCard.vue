@@ -1,11 +1,13 @@
 <template>
   <v-card
     rounded="lg"
-    class="tw:p-4! tw:h-full!"
+    class="tw:p-4! tw:h-full! tw:flex! tw:flex-col! tw:justify-start!"
     :class="[
       hasIssue(game, 'RESULT_PENDING')
         ? 'tw:border-2! tw:border-orange-400!'
-        : '',
+        : bordered
+          ? 'tw:border! tw:border-gray-200! tw:dark:border-gray-600!'
+          : '',
       game.status === 'CANCELED' ? 'tw:opacity-70' : '',
     ]"
   >
@@ -22,11 +24,22 @@
         </span>
       </div>
       <div class="tw:flex tw:items-center tw:gap-1 tw:shrink-0">
-        <v-chip size="x-small" variant="outlined">
-          #{{ game.id }}
+        <v-chip size="x-small" variant="tonal">
+          شماره بازی {{ game.id }}
         </v-chip>
         <v-chip v-if="game.group" size="x-small" variant="tonal">
           {{ game.group.name }}
+        </v-chip>
+        <v-chip
+          v-else-if="game.bracketSeries"
+          size="x-small"
+          color="primary"
+          variant="tonal"
+        >
+          حذفی · دور {{ game.bracketSeries.roundNumber }}
+          <template v-if="game.bracketSeries.gameNumberInSeries">
+            (بازی {{ game.bracketSeries.gameNumberInSeries }})
+          </template>
         </v-chip>
         <v-chip
           v-if="game.resultType === 'FORFEIT'"
@@ -332,6 +345,7 @@ const props = defineProps<{
   can: { create: boolean; update: boolean; result: boolean; delete: boolean };
   createLock: Advisory | null;
   isMobile: boolean;
+  bordered?: boolean;
 }>();
 
 const emit = defineEmits<{

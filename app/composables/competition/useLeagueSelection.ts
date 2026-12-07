@@ -4,6 +4,7 @@ import type { useGamesList } from "./useGamesList";
 import type { useGroupsBoard } from "./useGroupsBoard";
 import type { useGameForm } from "./useGameForm";
 import type { useGameActions } from "./useGameActions";
+import type { useBracket } from "./useBracket";
 
 export function useLeagueSelection(
   ctx: CompetitionContext,
@@ -12,9 +13,10 @@ export function useLeagueSelection(
     board: ReturnType<typeof useGroupsBoard>;
     gameForm: ReturnType<typeof useGameForm>;
     gameActions: ReturnType<typeof useGameActions>;
+    bracket: ReturnType<typeof useBracket>;
   },
 ) {
-  const { games, board, gameForm, gameActions } = deps;
+  const { games, board, gameForm, gameActions, bracket } = deps;
   const {
     groupStore,
     gameStore,
@@ -101,6 +103,7 @@ export function useLeagueSelection(
     games.resetGamePage();
     gameForm.resetGameForm();
     board.openCreate();
+    bracket.resetBracketLocal();
   };
 
   const loadLeague = (id: number | null) => {
@@ -127,11 +130,20 @@ export function useLeagueSelection(
       }
       league.value = lg;
       pageState.value = "ready";
+      if (
+        lg.format === "KNOCKOUT_ONLY" &&
+        ctx.activeView.value === "groups" &&
+        ctx.canBrackets.value
+      ) {
+        ctx.activeView.value = "bracket";
+      }
       if (ctx.canGroups.value && ctx.isGroupedFormat.value)
         board.loadUnassigned();
       if (ctx.activeView.value === "games") {
         games.loadGames();
         games.loadFilterOptions();
+      } else if (ctx.activeView.value === "bracket" && ctx.canBrackets.value) {
+        bracket.loadBracket();
       }
     });
   };
@@ -141,6 +153,8 @@ export function useLeagueSelection(
     if (ctx.activeView.value === "games" && ctx.canGames.value) {
       games.loadGames();
       games.loadFilterOptions();
+    } else if (ctx.activeView.value === "bracket" && ctx.canBrackets.value) {
+      bracket.refreshBracket();
     }
   };
 

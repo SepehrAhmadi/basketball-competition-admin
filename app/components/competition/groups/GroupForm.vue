@@ -44,7 +44,10 @@
           step="1"
           variant="outlined"
           density="compact"
-          hide-details
+          :disabled="!!editingGroup?.qualifiersLock"
+          :hint="editingGroup?.qualifiersLock?.message"
+          :persistent-hint="!!editingGroup?.qualifiersLock"
+          :hide-details="!editingGroup?.qualifiersLock"
           class="tw:mt-4!"
           :placeholder="qualifiersPlaceholder"
         >
