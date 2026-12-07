@@ -67,6 +67,12 @@
                 <span>{{ group.lock.message }}</span>
               </div>
             </v-list-item>
+            <v-list-item v-if="group.qualifiersLock" class="tw:m-h-10!">
+              <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
+                <icon-circle class="tw:text-[10px] tw:text-red-500" />
+                <span>{{ group.qualifiersLock.message }}</span>
+              </div>
+            </v-list-item>
             <v-list-item
               v-for="(issue, i) in group.issues ?? []"
               :key="`${issue.code}-${i}`"
@@ -150,12 +156,12 @@
       </div>
     </div>
 
-    <div class="tw:mt-3! tw:w-full tw:overflow-x-auto">
+    <div class="tw:mt-3! tw:w-full tw:overflow-x-auto tw:pb-1! group-table-scroll">
       <table class="tw:w-full tw:min-w-150 tw:table-fixed tw:text-right">
         <thead>
           <tr class="tw:text-[11px] tw:text-color-lighter">
             <th class="tw:w-9 tw:py-2 tw:text-center tw:font-normal">#</th>
-            <th class="tw:w-[34%] tw:py-2! tw:px-2! tw:font-normal">تیم</th>
+            <th class="tw:w-[25%] tw:py-2! tw:px-2! tw:font-normal">تیم</th>
             <th class="tw:w-10 tw:py-2 tw:text-center tw:font-normal">بازی</th>
             <th class="tw:w-12 tw:py-2 tw:text-center tw:font-normal">امتیاز</th>
             <th class="tw:w-10 tw:py-2 tw:text-center tw:font-normal">برد</th>
@@ -402,3 +408,32 @@ const onDropChange = (evt: any) => {
   }
 };
 </script>
+
+<style scoped>
+.group-table-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+}
+
+.group-table-scroll::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.group-table-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.group-table-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(100, 116, 139, 0.45);
+  border-radius: 9999px;
+}
+
+.group-table-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 116, 139, 0.75);
+}
+
+.group-table-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+</style>

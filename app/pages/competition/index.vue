@@ -75,6 +75,9 @@
               :format="format"
               :is-grouped-format="isGroupedFormat"
               :has-both-views="hasBothViews"
+              :can-groups="canGroups"
+              :can-games="canGames"
+              :can-brackets="canBrackets"
               :format-label="formatLabel"
               :round-type-label="roundTypeLabel"
               :qualifiers-label="qualifiersLabel"
@@ -89,7 +92,7 @@
 
         <!-- ── No accessible view ── -->
         <div
-          v-if="!canGroups && !canGames"
+          v-if="!canGroups && !canGames && !canBrackets"
           class="tw:flex tw:justify-center tw:items-center tw:gap-2 tw:py-16!"
         >
           <icon-lock class="tw:text-color-lighter tw:text-[35px]" />
@@ -100,6 +103,7 @@
 
         <GroupsBoard v-else-if="activeView === 'groups'" />
         <GamesView v-else-if="activeView === 'games' && canGames" />
+        <BracketView v-else-if="activeView === 'bracket' && canBrackets" />
       </template>
     </template>
   </div>
@@ -115,12 +119,14 @@ import { useGroupsBoard } from "~/composables/competition/useGroupsBoard";
 import { useTeamMove } from "~/composables/competition/useTeamMove";
 import { useGameForm } from "~/composables/competition/useGameForm";
 import { useGameActions } from "~/composables/competition/useGameActions";
+import { useBracket } from "~/composables/competition/useBracket";
 import { useLeagueSelection } from "~/composables/competition/useLeagueSelection";
 import LeagueToolbar from "~/components/competition/league/LeagueToolbar.vue";
 import LeagueInfoCard from "~/components/competition/league/LeagueInfoCard.vue";
 import CompetitionSidePanel from "~/components/competition/CompetitionSidePanel.vue";
 import GroupsBoard from "~/components/competition/groups/GroupsBoard.vue";
 import GamesView from "~/components/competition/games/GamesView.vue";
+import BracketView from "~/components/competition/bracket/BracketView.vue";
 
 const { setPageTitle } = usePageTitle();
 watchEffect(() => {
@@ -130,20 +136,23 @@ watchEffect(() => {
 const ctx = createCompetitionContext();
 const games = useGamesList(ctx);
 const board = useGroupsBoard(ctx, games);
+const bracket = useBracket(ctx, board);
 const teamMove = useTeamMove(ctx, board);
-const gameForm = useGameForm(ctx, games, board);
+const gameForm = useGameForm(ctx, games, board, () => bracket.refreshBracket());
 const gameActions = useGameActions(ctx, games, gameForm);
 const selection = useLeagueSelection(ctx, {
   games,
   board,
   gameForm,
   gameActions,
+  bracket,
 });
 
 provideCompetition({
   ...ctx,
   games,
   board,
+  bracket,
   teamMove,
   gameForm,
   gameActions,
@@ -168,6 +177,7 @@ const {
   minBirthDate,
   canGroups,
   canGames,
+  canBrackets,
 } = ctx;
 
 const route = useRoute();
@@ -183,6 +193,8 @@ watch(activeView, (view) => {
   if (view === "games" && selectedLeagueId.value) {
     games.loadGames();
     games.loadFilterOptions();
+  } else if (view === "bracket" && selectedLeagueId.value) {
+    bracket.loadBracket();
   }
 });
 

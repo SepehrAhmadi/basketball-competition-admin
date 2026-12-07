@@ -87,7 +87,10 @@
             cols="12"
             md="6"
           >
-            <v-card rounded="lg" class="tw:relative! tw:px-4! tw:py-5!">
+            <v-card
+              rounded="lg"
+              class="tw:relative! tw:px-4! tw:py-5! tw:h-full! tw:flex! tw:flex-col! tw:justify-start!"
+            >
               <div class="tw:flex tw:items-center tw:justify-between tw:gap-2">
                 <div class="tw:flex tw:items-center tw:gap-2 tw:min-w-0">
                   <div class="tw:text-[15px]! tw:font-bold! tw:truncate">

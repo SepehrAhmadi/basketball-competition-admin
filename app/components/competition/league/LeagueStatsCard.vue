@@ -21,11 +21,11 @@
     <v-row dense class="compact-chips">
       <v-col v-for="stat in stats" :key="stat.key" cols="6" md="4">
         <div
-          class="tw:p-4! tw:bg-gray-50 tw:dark:bg-gray-800 tw:border tw:border-gray-200 tw:dark:border-gray-600 tw:rounded-md tw:flex tw:justify-center tw:items-center! tw:gap-2"
+          class="tw:h-full! tw:p-4! tw:bg-gray-50 tw:dark:bg-gray-800 tw:border tw:border-gray-200 tw:dark:border-gray-600 tw:rounded-md tw:flex tw:justify-center tw:items-center! tw:gap-2"
         >
           <component
             :is="icons[stat.icon]"
-            class="tw:text-[20px] tw:text-gray-500 tw:dark:text-gray-300"
+            class="tw:text-[20px] tw:text-gray-500 tw:dark:text-gray-300 tw:shrink-0"
           />
           <div class="tw:flex tw:items-center tw:gap-2">
             <div class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[11px]!">

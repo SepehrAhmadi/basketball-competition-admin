@@ -86,7 +86,10 @@
             cols="12"
             md="6"
           >
-            <v-card rounded="lg" class="tw:relative! tw:p-4!">
+            <v-card
+              rounded="lg"
+              class="tw:relative! tw:p-4! tw:h-full! tw:flex! tw:flex-col! tw:justify-start!"
+            >
               <div class="tw:flex tw:justify-between tw:items-center tw:gap-2">
                 <div class="tw:text-[16px]! tw:font-bold! tw:truncate">
                   {{ item.name }}

@@ -22,6 +22,16 @@
       </v-alert>
 
       <v-alert
+        v-else-if="gameFormMode === 'create' && format === 'KNOCKOUT_ONLY'"
+        type="info"
+        variant="tonal"
+        density="compact"
+        class="tw:text-[12px]!"
+      >
+        در ساختار فقط حذفی، بازی‌ها از تب «براکت» و داخل هر سری ثبت می‌شوند.
+      </v-alert>
+
+      <v-alert
         v-else-if="gameFormMode === 'create' && !perms.gamesCreate"
         type="info"
         variant="tonal"
@@ -256,7 +266,7 @@
 import { useCompetition } from "~/composables/competition/useCompetitionContext";
 
 const competition = useCompetition();
-const { gameStore, handlerStore, perms } = competition;
+const { gameStore, handlerStore, perms, format } = competition;
 const {
   gameForm,
   editingGame,

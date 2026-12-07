@@ -15,6 +15,7 @@ export function useGameForm(
   ctx: CompetitionContext,
   games: ReturnType<typeof useGamesList>,
   board: ReturnType<typeof useGroupsBoard>,
+  onBracketRefresh?: () => void,
 ) {
   const { groupStore, gameStore, handlerStore, selectedLeagueId } = ctx;
 
@@ -121,11 +122,16 @@ export function useGameForm(
     gameForm.awayId = prevHome;
   };
 
-  // After every successful game change: list, group counters/locks and dropdowns.
+  // After every successful game change: list, group counters/locks, bracket and dropdowns.
   const onGamesChanged = () => {
-    games.loadGames();
+    if (ctx.activeView.value === "games") {
+      games.loadGames();
+      games.loadFilterOptions();
+    }
     board.refreshData(true);
-    games.loadFilterOptions();
+    if (ctx.activeView.value === "bracket" || ctx.bracketStore.bracket) {
+      onBracketRefresh?.();
+    }
   };
 
   const submitGameForm = () => {
@@ -200,6 +206,7 @@ export function useGameForm(
           if (gameForm.homeId !== home || gameForm.awayId !== away) return;
           pairCount.value = list.filter(
             (g: any) =>
+              g.group !== null &&
               g.status !== "CANCELED" &&
               (g.homeTeam.leagueTeamId === away ||
                 g.awayTeam.leagueTeamId === away),

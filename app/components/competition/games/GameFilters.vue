@@ -8,7 +8,7 @@
         <div class="tw:text-[14px]! tw:font-bold!">فیلترها</div>
       </div>
       <v-row align="center">
-        <v-col cols="12" md="6">
+        <v-col cols="12" md="3">
           <v-text-field
             v-model="filters.search"
             variant="outlined"
@@ -24,6 +24,25 @@
               <icon-magnify class="tw:text-[18px] tw:text-color-lighter" />
             </template>
           </v-text-field>
+        </v-col>
+
+        <v-col cols="6" md="3">
+          <v-select
+            v-model="filters.stage"
+            :items="stageOptions"
+            item-title="label"
+            item-value="value"
+            variant="outlined"
+            density="compact"
+            hide-details
+            dir="rtl"
+            clearable
+            @update:model-value="emit('filter-change')"
+          >
+            <template #label>
+              <span class="tw:text-[12px]">مرحله</span>
+            </template>
+          </v-select>
         </v-col>
 
         <v-col cols="6" md="3">
@@ -174,4 +193,9 @@ const emit = defineEmits<{
   (e: "filter-change"): void;
   (e: "date-change"): void;
 }>();
+
+const stageOptions = [
+  { value: "GROUP", label: "مرحله گروهی" },
+  { value: "BRACKET", label: "مرحله حذفی (براکت)" },
+];
 </script>

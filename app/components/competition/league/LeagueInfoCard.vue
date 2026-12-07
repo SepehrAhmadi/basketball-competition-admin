@@ -42,11 +42,11 @@
           xl="4"
         >
           <div
-            class="tw:p-4! tw:bg-gray-50 tw:dark:bg-gray-800 tw:border tw:border-gray-200 tw:dark:border-gray-600 tw:rounded-md tw:flex tw:justify-center tw:items-center! tw:gap-2"
+            class="tw:h-full! tw:p-4! tw:bg-gray-50 tw:dark:bg-gray-800 tw:border tw:border-gray-200 tw:dark:border-gray-600 tw:rounded-md tw:flex tw:justify-center tw:items-center! tw:gap-2"
           >
             <component
               :is="icons[item.icon]"
-              class="tw:text-[20px] tw:text-gray-500 tw:dark:text-gray-300"
+              class="tw:text-[20px] tw:text-gray-500 tw:dark:text-gray-300 tw:shrink-0"
             />
             <div class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]!">
               {{ item.text }}
@@ -63,6 +63,9 @@
       <ViewSwitch
         v-if="hasBothViews"
         :model-value="modelValue"
+        :can-groups="canGroups"
+        :can-games="canGames"
+        :can-brackets="canBrackets"
         @update:model-value="emit('update:modelValue', $event)"
       />
     </div>
@@ -79,6 +82,9 @@ const props = defineProps<{
   format: string | null;
   isGroupedFormat: boolean;
   hasBothViews: boolean;
+  canGroups?: boolean;
+  canGames?: boolean;
+  canBrackets?: boolean;
   modelValue: CompetitionView;
   formatLabel: string;
   roundTypeLabel: string;

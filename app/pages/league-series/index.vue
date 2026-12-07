@@ -241,7 +241,10 @@
             md="6"
             xl="4"
           >
-            <v-card rounded="lg" class="tw:relative! tw:px-4! tw:py-5!">
+            <v-card
+              rounded="lg"
+              class="tw:relative! tw:px-4! tw:py-5! tw:h-full! tw:flex! tw:flex-col! tw:justify-start!"
+            >
               <div class="tw:flex tw:justify-start tw:items-center tw:gap-3">
                 <v-avatar
                   size="53"

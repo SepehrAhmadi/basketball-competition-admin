@@ -1,4 +1,4 @@
-export type CompetitionView = "groups" | "games";
+export type CompetitionView = "groups" | "games" | "bracket";
 export type PageState = "idle" | "loading" | "ready" | "error";
 export type GameActionKey =
   | "reschedule"
@@ -12,6 +12,7 @@ export type GameConfirmType = "start" | "clear" | "delete";
 
 export interface GameFilterState {
   search: string;
+  stage: "GROUP" | "BRACKET" | null;
   groupId: number | null;
   status: string | null;
   leagueTeamId: number | null;
