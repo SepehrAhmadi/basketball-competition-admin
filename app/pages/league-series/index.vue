@@ -278,9 +278,6 @@
                   </div>
                 </div>
               </div>
-              <div v-if="item.statusLock" class="tw:mt-2!">
-                <AdvisoryChip :advisory="item.statusLock" />
-              </div>
               <div class="tw:flex tw:justify-end tw:mt-4!">
                 <div
                   class="tw:inline-flex tw:items-stretch tw:overflow-hidden tw:rounded-lg tw:border tw:border-gray-300 tw:dark:border-gray-600"
