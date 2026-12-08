@@ -159,6 +159,25 @@ html {
   min-height: 41px !important;
 }
 
+.v-select__content .v-list-item,
+.v-autocomplete__content .v-list-item {
+  min-height: 34px !important;
+  padding-block: 4px !important;
+}
+
+.v-select__content .v-list-item__content>.v-list-item-title,
+.v-autocomplete__content .v-list-item__content>.v-list-item-title {
+  font-size: 12px !important;
+}
+
+.v-select__content .v-list-item__content>.v-list-item-subtitle,
+.v-autocomplete__content .v-list-item__content>.v-list-item-subtitle {
+  font-size: 11px !important;
+  line-height: 1.5 !important;
+  margin-top: 2px !important;
+  white-space: normal !important;
+}
+
 .v-data-table-header__content i {
   font-size: 14px !important;
 }
