@@ -115,6 +115,30 @@ state.loading.value = false
       });
   };
 
+  const restoreUser = (
+    id: number,
+    value: { phone?: string; email?: string; nationalId?: string } = {},
+  ): Promise<boolean> => {
+    const axios = useApi();
+    handlerStore.loadingBtn = true;
+
+    return axios
+      .post(`/admin/users/${id}/restore`, value)
+      .then((res) => {
+        handlerStore.setSuccess(res.data.message);
+        return true;
+      })
+      .catch((err) => {
+        console.log(err);
+        const message = err.response?.data?.message || "خطای سرور";
+        handlerStore.setError(message);
+        return false;
+      })
+      .finally(() => {
+        handlerStore.loadingBtn = false;
+      });
+  };
+
   const resetPassword = (id: number, newPassword: string): Promise<boolean> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
@@ -367,6 +391,7 @@ state.loading.value = false
     createUser,
     updateUser,
     deleteUser,
+    restoreUser,
     resetPassword,
     setAdminStatus,
     getPermissionCatalog,

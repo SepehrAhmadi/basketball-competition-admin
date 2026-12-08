@@ -132,7 +132,14 @@ export function useDropdownActions(state: StateType) {
   let latestRosterUsersRequest = 0;
   const getRosterUsersDropdown = (
     role?: string,
-    params?: { search?: string; page?: number; pageSize?: number },
+    params?: {
+      search?: string;
+      page?: number;
+      pageSize?: number;
+      ageCategoryId?: number;
+      seasonId?: number | string;
+      onlyEligible?: string;
+    },
   ) => {
     const axios = useApi();
     const requestId = ++latestRosterUsersRequest;

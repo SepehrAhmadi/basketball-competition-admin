@@ -139,13 +139,18 @@
         <v-text-field
           v-model="form.nationalId"
           type="text"
+          maxlength="10"
           variant="outlined"
           density="compact"
           hide-details
           class="tw:text-[14px]! tw:w-full!"
+          :rules="[(v: string) => !!v || 'کد ملی الزامی است']"
         >
           <template #label>
             <span class="tw:text-[12px]">کد ملی</span>
+            <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]">
+              (الزامی)
+            </span>
           </template>
         </v-text-field>
         <div class="tw:relative!">
@@ -461,12 +466,16 @@ const onSaveProfile = async () => {
     handlerStore.setError("لطفا موارد الزامی را وارد کنید.");
     return;
   }
+  if (!form.nationalId || !/^\d{10}$/.test(String(form.nationalId).trim())) {
+    handlerStore.setError("کد ملی باید دقیقاً ۱۰ رقم عددی باشد.");
+    return;
+  }
   userStore.updateMe({
     fullName: form.fullName,
     phone: form.phone,
     email: form.email,
     birthDate: form.birthDate || null,
-    nationalId: form.nationalId.trim() || null,
+    nationalId: String(form.nationalId).trim(),
     roles: form.roles,
   });
 };

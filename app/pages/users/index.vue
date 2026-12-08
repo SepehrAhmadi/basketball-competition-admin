@@ -89,17 +89,26 @@
                     </td>
                     <td>
                       <div class="tw:flex tw:justify-center tw:text-nowrap!">
-                        {{ item.phone }}
+                        <span v-if="item.status !== 'DELETED'">{{ item.phone || "—" }}</span>
+                        <span v-else class="tw:text-color-lighter">
+                          {{ item.archivedPhone ? `${item.archivedPhone} (آرشیو)` : "—" }}
+                        </span>
                       </div>
                     </td>
                     <td>
                       <div class="tw:flex tw:justify-center tw:text-nowrap!">
-                        {{ item.email }}
+                        <span v-if="item.status !== 'DELETED'">{{ item.email || "—" }}</span>
+                        <span v-else class="tw:text-color-lighter">
+                          {{ item.archivedEmail ? `${item.archivedEmail} (آرشیو)` : "—" }}
+                        </span>
                       </div>
                     </td>
                     <td>
                       <div class="tw:flex tw:justify-center tw:text-nowrap!">
-                        {{ item.nationalId }}
+                        <span v-if="item.status !== 'DELETED'">{{ item.nationalId || "—" }}</span>
+                        <span v-else class="tw:text-color-lighter">
+                          {{ item.archivedNationalId ? `${item.archivedNationalId} (آرشیو)` : "—" }}
+                        </span>
                       </div>
                     </td>
                     <td>
@@ -179,15 +188,28 @@
 
                           <v-tooltip v-if="hasPermission('users.delete')" location="top">
                             <template #activator="{ props }">
-                              <v-btn v-bind="props" size="x-small" variant="plain" rounded="pill"
-                                @click="confirmDelete(item)">
-                                <icon-trash class="tw:text-color-lighter tw:text-[21px]" />
-                              </v-btn>
+                              <span v-bind="props">
+                                <v-btn size="x-small" variant="plain" rounded="pill"
+                                  :disabled="!!item.lock" @click="confirmDelete(item)">
+                                  <icon-trash class="tw:text-color-lighter tw:text-[21px]" />
+                                </v-btn>
+                              </span>
                             </template>
-                            <span class="tw:text-xs tw:p-2">حذف</span>
+                            <span class="tw:text-xs tw:p-2">{{ item.lock?.message ?? "حذف" }}</span>
                           </v-tooltip>
                         </template>
-                        <span v-else class="tw:text-color-lighter tw:text-[12px]">—</span>
+                        <template v-else>
+                          <v-tooltip v-if="hasPermission('users.restore')" location="top">
+                            <template #activator="{ props }">
+                              <v-btn v-bind="props" size="x-small" variant="plain" rounded="pill"
+                                @click="openRestoreDialog(item)">
+                                <icon-refresh class="tw:text-color-lighter tw:text-[21px]" />
+                              </v-btn>
+                            </template>
+                            <span class="tw:text-xs tw:p-2">بازیابی کاربر</span>
+                          </v-tooltip>
+                          <span v-else class="tw:text-color-lighter tw:text-[12px]">—</span>
+                        </template>
                       </div>
                     </td>
                   </tr>
@@ -289,6 +311,115 @@
             :disabled="handlerStore.loadingBtn" @click="onDeleteConfirm">
             <icon-trash class="tw:text-[18px]" />
             <span class="tw:mr-1! tw:text-[12px]! tw:px-2!">حذف</span>
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- ─── Restore User Dialog ── -->
+    <v-dialog v-model="restoreDialogOpen" max-width="560" dir="rtl" class="blur-dialog">
+      <v-card rounded="lg">
+        <v-card-title class="tw:bg-secondary-dark tw:dark:bg-primary-dark! tw:mb-3!">
+          <div class="tw:flex tw:justify-between tw:items-center">
+            <div class="tw:invisible">
+              <v-btn icon variant="plain" size="x-small" @click="restoreDialogOpen = false">
+                <icon-close class="tw:text-[18px] tw:text-white!" />
+              </v-btn>
+            </div>
+            <div class="tw:text-[14px]! tw:text-white">بازیابی کاربر</div>
+            <div>
+              <v-btn icon variant="plain" size="x-small" @click="restoreDialogOpen = false">
+                <icon-close class="tw:text-[18px] tw:text-white!" />
+              </v-btn>
+            </div>
+          </div>
+        </v-card-title>
+
+        <v-card-text>
+          <div v-if="restoreLoading" class="tw:flex tw:justify-center tw:py-8">
+            <v-progress-circular indeterminate color="primary" />
+          </div>
+
+          <div v-else class="tw:flex tw:flex-col tw:gap-4">
+            <div class="tw:text-[14px]">
+              بازیابی حساب کاربری «<span class="tw:font-bold">{{ restoreTarget?.fullName }}</span>»
+            </div>
+
+            <v-alert
+              v-if="!hasRestoreConflicts && !hasMissingRestoreFields"
+              type="info"
+              variant="tonal"
+              density="compact"
+            >
+              <span class="tw:text-[12px]">
+                هیچ تداخلی وجود ندارد؛ کاربر با اطلاعات قبلی خود بازیابی می‌شود.
+              </span>
+            </v-alert>
+
+            <v-alert
+              v-else
+              type="warning"
+              variant="tonal"
+              density="compact"
+            >
+              <span class="tw:text-[12px]">
+                برخی از اطلاعات قبلی این کاربر در حال حاضر در اختیار کاربر دیگری است یا ثبت نشده است. لطفاً برای موارد مشخص‌شده مقدار جدید وارد کنید.
+              </span>
+            </v-alert>
+
+            <div class="tw:flex tw:flex-col tw:gap-1">
+              <v-text-field v-model="restoreForm.phone" variant="outlined" density="compact" hide-details
+                :rules="[(v: string) => !!v || '']">
+                <template #label>
+                  <span class="tw:text-[12px]">شماره موبایل</span>
+                  <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]">(الزامی)</span>
+                </template>
+              </v-text-field>
+              <div v-if="restoreDetail?.restoreConflicts?.phone" class="tw:text-[11px] tw:text-red-600 tw:dark:text-red-400">
+                مقدار قبلی ({{ restoreDetail.archivedPhone }}) الان در اختیار «{{ restoreDetail.restoreConflicts.phone.fullName }}» (شناسه #{{ restoreDetail.restoreConflicts.phone.userId }}) است — مقدار جدید وارد کنید.
+              </div>
+            </div>
+
+            <div class="tw:flex tw:flex-col tw:gap-1">
+              <v-text-field v-model="restoreForm.email" variant="outlined" density="compact" hide-details
+                :rules="[(v: string) => !!v || '']">
+                <template #label>
+                  <span class="tw:text-[12px]">ایمیل</span>
+                  <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]">(الزامی)</span>
+                </template>
+              </v-text-field>
+              <div v-if="restoreDetail?.restoreConflicts?.email" class="tw:text-[11px] tw:text-red-600 tw:dark:text-red-400">
+                مقدار قبلی ({{ restoreDetail.archivedEmail }}) الان در اختیار «{{ restoreDetail.restoreConflicts.email.fullName }}» (شناسه #{{ restoreDetail.restoreConflicts.email.userId }}) است — مقدار جدید وارد کنید.
+              </div>
+            </div>
+
+            <div class="tw:flex tw:flex-col tw:gap-1">
+              <v-text-field v-model="restoreForm.nationalId" maxlength="10" variant="outlined" density="compact" hide-details
+                :rules="[(v: string) => !!v || '']">
+                <template #label>
+                  <span class="tw:text-[12px]">کد ملی</span>
+                  <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]">(الزامی)</span>
+                </template>
+              </v-text-field>
+              <div v-if="restoreDetail?.restoreConflicts?.nationalId" class="tw:text-[11px] tw:text-red-600 tw:dark:text-red-400">
+                مقدار قبلی ({{ restoreDetail.archivedNationalId }}) الان در اختیار «{{ restoreDetail.restoreConflicts.nationalId.fullName }}» (شناسه #{{ restoreDetail.restoreConflicts.nationalId.userId }}) است — مقدار جدید وارد کنید.
+              </div>
+              <div v-else-if="!restoreDetail?.archivedNationalId" class="tw:text-[11px] tw:text-amber-600 tw:dark:text-amber-400">
+                برای این کاربر کد ملی قبلی ثبت نشده بود؛ وارد کردن کد ملی ۱۰ رقمی الزامی است.
+              </div>
+            </div>
+          </div>
+        </v-card-text>
+
+        <v-card-actions class="tw:justify-end! tw:px-4! tw:pb-4!">
+          <v-btn variant="text" @click="restoreDialogOpen = false" class="tw:text-[12px]!">
+            انصراف
+          </v-btn>
+          <v-btn class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md! tw:px-4!"
+            :loading="handlerStore.loadingBtn" :disabled="handlerStore.loadingBtn || restoreLoading"
+            @click="onRestoreConfirm">
+            <icon-refresh class="tw:text-[18px]" />
+            <span class="tw:mr-1! tw:text-[12px]! tw:px-2!">بازیابی</span>
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -458,9 +589,13 @@
                 </div>
               </v-col>
               <v-col cols="12" md="6" lg="4" xl="3">
-                <v-text-field v-model="form.nationalId" variant="outlined" density="compact" hide-details>
+                <v-text-field v-model="form.nationalId" maxlength="10" variant="outlined" density="compact" hide-details
+                  :rules="[(v: string) => !!v || '']">
                   <template #label>
                     <span class="tw:text-[12px]">کد ملی</span>
+                    <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]">
+                      (الزامی)
+                    </span>
                   </template>
                 </v-text-field>
               </v-col>
@@ -716,6 +851,7 @@ const deleteDialogOpen = ref<boolean>(false);
 const deleteTarget = ref<any>(null);
 
 const confirmDelete = (item: any) => {
+  if (item.lock) return;
   deleteTarget.value = item;
   deleteDialogOpen.value = true;
 };
@@ -728,6 +864,87 @@ const onDeleteConfirm = () => {
     deleteTarget.value = null;
     loadUsers();
   });
+};
+
+// ─── Restore ──
+const restoreDialogOpen = ref<boolean>(false);
+const restoreLoading = ref<boolean>(false);
+const restoreTarget = ref<any>(null);
+const restoreDetail = ref<any>(null);
+const restoreForm = reactive({
+  phone: "",
+  email: "",
+  nationalId: "",
+});
+
+const hasRestoreConflicts = computed(() => {
+  const c = restoreDetail.value?.restoreConflicts;
+  return Boolean(c?.phone || c?.email || c?.nationalId);
+});
+
+const hasMissingRestoreFields = computed(() => {
+  const d = restoreDetail.value;
+  if (!d) return false;
+  return !d.archivedPhone || !d.archivedEmail || !d.archivedNationalId;
+});
+
+const openRestoreDialog = (item: any) => {
+  restoreTarget.value = item;
+  restoreDetail.value = null;
+  userStore.userDetail = null;
+  restoreForm.phone = "";
+  restoreForm.email = "";
+  restoreForm.nationalId = "";
+  restoreLoading.value = true;
+  restoreDialogOpen.value = true;
+
+  userStore
+    .getUserById(item.id)
+    .then(() => {
+      const detail = userStore.userDetail;
+      if (detail?.id !== item.id) {
+        restoreDialogOpen.value = false;
+        return;
+      }
+      restoreDetail.value = detail;
+      const conflicts = detail.restoreConflicts;
+      restoreForm.phone = conflicts?.phone ? "" : (detail.archivedPhone ?? "");
+      restoreForm.email = conflicts?.email ? "" : (detail.archivedEmail ?? "");
+      restoreForm.nationalId = conflicts?.nationalId ? "" : (detail.archivedNationalId ?? "");
+    })
+    .finally(() => {
+      restoreLoading.value = false;
+    });
+};
+
+const onRestoreConfirm = () => {
+  if (!restoreTarget.value) return;
+  const phone = restoreForm.phone.trim();
+  const email = restoreForm.email.trim();
+  const nationalId = restoreForm.nationalId.trim();
+
+  if (!phone || !email || !nationalId) {
+    handlerStore.setError("لطفا تمام فیلدهای الزامی را پر کنید.");
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    handlerStore.setError("فرمت ایمیل معتبر نیست.");
+    return;
+  }
+  if (!/^\d{10}$/.test(nationalId)) {
+    handlerStore.setError("کد ملی باید دقیقاً ۱۰ رقم عددی باشد.");
+    return;
+  }
+
+  userStore
+    .restoreUser(restoreTarget.value.id, { phone, email, nationalId })
+    .then((ok) => {
+      if (!ok) return;
+      restoreDialogOpen.value = false;
+      restoreTarget.value = null;
+      restoreDetail.value = null;
+      loadUsers();
+    });
 };
 
 // ─── Reset Password ──
@@ -932,7 +1149,7 @@ const openEditDialog = (id: number) => {
 };
 
 const onDialogSubmit = () => {
-  if (!form.fullName || !form.phone || !form.email) {
+  if (!form.fullName || !form.phone || !form.email || !form.nationalId) {
     handlerStore.setError("لطفا تمام فیلدهای الزامی را پر کنید.");
     return;
   }
@@ -940,8 +1157,8 @@ const onDialogSubmit = () => {
     handlerStore.setError("فرمت ایمیل معتبر نیست.");
     return;
   }
-  if (form.nationalId && String(form.nationalId).trim().length !== 10) {
-    handlerStore.setError("کد ملی باید دقیقاً ۱۰ رقم باشد.");
+  if (!/^\d{10}$/.test(String(form.nationalId).trim())) {
+    handlerStore.setError("کد ملی باید دقیقاً ۱۰ رقم عددی باشد.");
     return;
   }
   if (dialogMode.value === "create") {
@@ -958,7 +1175,7 @@ const onDialogSubmit = () => {
       phone: form.phone,
       email: form.email,
       birthDate: form.birthDate || null,
-      nationalId: form.nationalId ? String(form.nationalId).trim() : null,
+      nationalId: String(form.nationalId).trim(),
       roles: form.roles,
     };
 

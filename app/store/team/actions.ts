@@ -149,6 +149,7 @@ state.loading.value = false
       .get(`/admin/teams/${id}/roster`, { params })
       .then((res) => {
         state.rosterList.value = res.data.data.items ?? res.data.data;
+        state.rosterAgeCategory.value = res.data.data.ageCategory ?? null;
         state.rosterMeta.value = res.data.data.meta ?? {
           total: res.data.data.total,
           page: res.data.data.page,

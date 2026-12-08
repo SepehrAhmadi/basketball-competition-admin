@@ -32,8 +32,17 @@
                       : ""
                   }}
                 </div>
-                <div class="tw:text-[11px] tw:text-color-lighter">
-                  فصل انتخاب‌شده: {{ seasonLabel || "—" }}
+                <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-2 tw:text-[11px] tw:text-color-lighter">
+                  <span>فصل انتخاب‌شده: {{ seasonLabel || "—" }}</span>
+                  <template v-if="rosterAgeCategory">
+                    <span>|</span>
+                    <span>رده سنی: {{ rosterAgeCategory.name }}</span>
+                    <span>|</span>
+                    <span v-if="rosterAgeCategory.minBirthDate">
+                      حداقل تاریخ تولد: {{ rosterAgeCategory.minBirthDate }}
+                    </span>
+                    <span v-else>حدنصاب سنی این فصل ثبت نشده</span>
+                  </template>
                 </div>
               </div>
             </div>
@@ -158,6 +167,7 @@
                         </v-avatar>
                         <span>{{ memberName(item) }}</span>
                       </div>
+                      <AdvisoryChip v-if="item.ageAdvisory" :advisory="item.ageAdvisory" />
                       <AdvisoryChip v-if="item.lock" :advisory="item.lock" />
                     </div>
                   </td>
@@ -461,6 +471,23 @@
                 </v-select>
               </v-col>
 
+              <v-col
+                v-if="dialogMode === 'create' && form.role === 'PLAYER' && hasSeasonCutoff"
+                cols="12"
+              >
+                <v-switch
+                  v-model="onlyEligiblePlayers"
+                  color="secondary"
+                  density="compact"
+                  hide-details
+                  @update:model-value="onEligibleFilterChange"
+                >
+                  <template #label>
+                    <span class="tw:text-[12px]">فقط بازیکنان واجد شرایط سنی</span>
+                  </template>
+                </v-switch>
+              </v-col>
+
               <v-col v-if="dialogMode === 'create'" cols="12">
                 <v-autocomplete
                   v-model="form.userId"
@@ -485,7 +512,28 @@
                       (الزامی)
                     </span>
                   </template>
+                  <template #item="{ props: itemProps, item }">
+                    <v-list-item v-bind="itemProps">
+                      <template #append>
+                        <AdvisoryChip
+                          v-if="item.raw.ageAdvisory"
+                          :advisory="item.raw.ageAdvisory"
+                        />
+                      </template>
+                    </v-list-item>
+                  </template>
                 </v-autocomplete>
+              </v-col>
+
+              <v-col v-if="selectedUserAdvisory" cols="12">
+                <v-alert
+                  type="warning"
+                  variant="tonal"
+                  density="compact"
+                  class="tw:text-[12px]!"
+                >
+                  {{ selectedUserAdvisory.message }}
+                </v-alert>
               </v-col>
 
               <v-col
@@ -585,6 +633,13 @@ const seasonLabel = computed(
   () =>
     dropdownStore.seasonsResult.find((s) => s.value === selectedSeasonId.value)
       ?.label ?? "",
+);
+
+const rosterAgeCategory = computed(
+  () => teamStore.rosterAgeCategory ?? teamStore.teamDetail?.ageCategory ?? null,
+);
+const hasSeasonCutoff = computed(() =>
+  Boolean(teamStore.rosterAgeCategory?.id && teamStore.rosterAgeCategory?.minBirthDate),
 );
 
 const confirmSeason = () => {
@@ -795,6 +850,15 @@ const resetForm = () => {
 // ─── Role-first user dropdown ──
 // Users are filtered by the selected role: COACH → ?role=COACH, PLAYER → ?role=PLAYER.
 const usersLoading = ref<boolean>(false);
+const onlyEligiblePlayers = ref<boolean>(true);
+
+const selectedUserAdvisory = computed(() => {
+  if (dialogMode.value !== "create" || !form.userId) return null;
+  return (
+    dropdownStore.rosterUsersResult.find((u) => u.value === form.userId)
+      ?.ageAdvisory ?? null
+  );
+});
 
 const loadUsersByRole = (role: string | null | undefined) => {
   if (!role) {
@@ -802,9 +866,33 @@ const loadUsersByRole = (role: string | null | undefined) => {
     return Promise.resolve();
   }
   usersLoading.value = true;
-  return dropdownStore.getRosterUsersDropdown(role).finally(() => {
+  const params: {
+    ageCategoryId?: number;
+    seasonId?: number | string;
+    onlyEligible?: string;
+  } = {};
+  if (
+    role === "PLAYER" &&
+    teamStore.rosterAgeCategory?.id &&
+    selectedSeasonId.value &&
+    teamStore.rosterAgeCategory?.minBirthDate
+  ) {
+    params.ageCategoryId = teamStore.rosterAgeCategory.id;
+    params.seasonId = selectedSeasonId.value;
+    params.onlyEligible = onlyEligiblePlayers.value ? "true" : "false";
+  }
+  return dropdownStore.getRosterUsersDropdown(role, params).finally(() => {
     usersLoading.value = false;
   });
+};
+
+const onEligibleFilterChange = () => {
+  if (onlyEligiblePlayers.value && selectedUserAdvisory.value) {
+    form.userId = null;
+  }
+  if (dialogMode.value === "create" && form.role === "PLAYER") {
+    loadUsersByRole("PLAYER");
+  }
 };
 
 const onFormRoleChange = (role: string | null) => {
@@ -823,6 +911,7 @@ const openCreateDialog = () => {
   dialogMode.value = "create";
   editingId.value = null;
   editingLock.value = null;
+  onlyEligiblePlayers.value = true;
   resetForm();
   dropdownStore.rosterUsersResult = [];
   dialogOpen.value = true;

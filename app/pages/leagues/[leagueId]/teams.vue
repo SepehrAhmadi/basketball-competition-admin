@@ -109,6 +109,19 @@
                 </template>
               </v-select>
 
+              <v-switch
+                v-if="mode === 'add'"
+                v-model="sameAgeCategoryOnly"
+                color="secondary"
+                density="compact"
+                hide-details
+                @update:model-value="onAgeFilterChange"
+              >
+                <template #label>
+                  <span class="tw:text-[12px]">فقط تیم‌های هم‌رده</span>
+                </template>
+              </v-switch>
+
               <v-tooltip
                 v-if="mode === 'list' && hasPermission('league-teams.create')"
                 location="top"
@@ -200,7 +213,7 @@
                 {{ item.organization?.name ?? "—" }}
               </div>
               <div
-                class="tw:flex tw:items-center tw:justify-center tw:gap-1 tw:mt-1!"
+                class="tw:flex tw:flex-wrap tw:items-center tw:justify-center tw:gap-1 tw:mt-1!"
               >
                 <span class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]!">
                   {{
@@ -210,6 +223,15 @@
                   }}
                   عضو
                 </span>
+                <v-chip
+                  v-if="mode === 'add' && item.team?.ageCategory?.name"
+                  size="x-small"
+                  :color="item.matchesAgeCategory ? 'success' : undefined"
+                  variant="tonal"
+                >
+                  {{ item.team.ageCategory.name }}
+                  {{ item.matchesAgeCategory ? "(هم‌رده)" : "" }}
+                </v-chip>
                 <v-chip
                   v-if="mode === 'list' && item.teamStatus === 'DELETED'"
                   size="x-small"
@@ -646,6 +668,7 @@ watchEffect(() => {
 const mode = ref<"list" | "add">("list");
 const query = ref<string>("");
 const selectedOrgId = ref<number | null>(null);
+const sameAgeCategoryOnly = ref<boolean>(false);
 const page = ref<number>(1);
 const pageSize = ref<number>(8);
 
@@ -684,6 +707,7 @@ const loadEligible = () => {
   };
   if (query.value) params.search = query.value;
   if (selectedOrgId.value) params.organizationId = selectedOrgId.value;
+  if (sameAgeCategoryOnly.value) params.sameAgeCategoryOnly = "true";
   return leagueStore.getEligibleTeams(leagueId.value, params);
 };
 
@@ -717,11 +741,17 @@ const onOrgFilterChange = () => {
   loadMain();
 };
 
+const onAgeFilterChange = () => {
+  page.value = 1;
+  loadMain();
+};
+
 const switchMode = (next: "list" | "add") => {
   if (next === "add" && leagueStore.registerLock) return;
   mode.value = next;
   query.value = "";
   selectedOrgId.value = null;
+  sameAgeCategoryOnly.value = false;
   page.value = 1;
   if (next === "add") {
     if (dropdownStore.organizationsResult.length === 0) {

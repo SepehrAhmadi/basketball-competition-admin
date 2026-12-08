@@ -26,7 +26,7 @@
                 <TablePageSize v-model="pageSize" />
               </v-col>
 
-              <v-col cols="12" md="3" xl="3">
+              <v-col cols="12" md="3" xl="2">
                 <v-text-field
                   v-model="query"
                   variant="outlined"
@@ -46,7 +46,7 @@
                 </v-text-field>
               </v-col>
 
-              <v-col cols="12" md="3" xl="2">
+              <v-col cols="12" md="2" xl="2">
                 <v-select
                   v-model="selectedOrgId"
                   :items="dropdownStore.organizationsResult"
@@ -65,7 +65,26 @@
                 </v-select>
               </v-col>
 
-              <v-col cols="6" md="3" xl="2">
+              <v-col cols="6" md="2" xl="2">
+                <v-select
+                  v-model="selectedAgeCategoryId"
+                  :items="dropdownStore.ageCategoriesResult"
+                  item-title="label"
+                  item-value="value"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  clearable
+                  dir="rtl"
+                  @update:model-value="onFilterChange"
+                >
+                  <template #label>
+                    <span class="tw:text-[12px]">رده سنی</span>
+                  </template>
+                </v-select>
+              </v-col>
+
+              <v-col cols="6" md="2" xl="2">
                 <v-select
                   v-model="selectedStatus"
                   :items="dropdownStore.teamFilterStatuses"
@@ -84,7 +103,7 @@
                 </v-select>
               </v-col>
 
-              <v-col cols="6" md="2">
+              <v-col cols="12" md="2" xl="2">
                 <v-btn
                   v-if="hasPermission('teams.create')"
                   class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
@@ -155,6 +174,20 @@
                   <td>
                     <div class="tw:flex tw:justify-center tw:text-nowrap!">
                       {{ item.organization?.name ?? "—" }}
+                    </div>
+                  </td>
+
+                  <!-- رده سنی -->
+                  <td>
+                    <div class="tw:flex tw:justify-center tw:text-nowrap!">
+                      <v-chip
+                        v-if="item.ageCategory?.name"
+                        size="x-small"
+                        variant="tonal"
+                      >
+                        {{ item.ageCategory.name }}
+                      </v-chip>
+                      <span v-else>—</span>
                     </div>
                   </td>
 
@@ -472,6 +505,25 @@
               </v-col>
 
               <v-col cols="12">
+                <v-select
+                  v-model="form.ageCategoryId"
+                  :items="dropdownStore.ageCategoriesResult"
+                  item-title="label"
+                  item-value="value"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  clearable
+                  dir="rtl"
+                  no-data-text="موردی یافت نشد"
+                >
+                  <template #label>
+                    <span class="tw:text-[12px]">رده سنی</span>
+                  </template>
+                </v-select>
+              </v-col>
+
+              <v-col cols="12">
                 <v-text-field
                   v-model="form.name"
                   variant="outlined"
@@ -586,6 +638,7 @@ const totalItems = computed(() => teamStore.teamListMeta?.total ?? 0);
 
 // ─── Search & Filters ──
 const query = ref<string>("");
+const selectedAgeCategoryId = ref<number | null>(null);
 const selectedStatus = ref<string | null>(null);
 let searchTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -616,6 +669,12 @@ const tableHeaders = [
   {
     title: "باشگاه / سازمان",
     key: "organization",
+    sortable: false,
+    align: "center" as const,
+  },
+  {
+    title: "رده سنی",
+    key: "ageCategory",
     sortable: false,
     align: "center" as const,
   },
@@ -668,6 +727,8 @@ const loadTeams = () => {
     pageSize: pageSize.value,
   };
   if (selectedOrgId.value !== null) params.organizationId = selectedOrgId.value;
+  if (selectedAgeCategoryId.value !== null)
+    params.ageCategoryId = selectedAgeCategoryId.value;
   if (query.value) params.search = query.value;
   if (selectedStatus.value) params.status = selectedStatus.value;
 
@@ -737,6 +798,7 @@ const detailLoading = ref<boolean>(false);
 
 const defaultForm = () => ({
   organizationId: selectedOrgId.value as number | null,
+  ageCategoryId: null as number | null,
   name: "",
   foundedDate: "",
   isActive: true,
@@ -767,6 +829,8 @@ const openEditDialog = (id: number) => {
       if (detail) {
         form.organizationId =
           detail.organizationId ?? detail.organization?.id ?? null;
+        form.ageCategoryId =
+          detail.ageCategoryId ?? detail.ageCategory?.id ?? null;
         form.name = detail.name || "";
         form.foundedDate = detail.foundedDate || "";
         form.isActive = detail.status === "ACTIVE";
@@ -793,6 +857,7 @@ const onDialogSubmit = () => {
 
     const payload: Record<string, any> = {
       organizationId: form.organizationId,
+      ageCategoryId: form.ageCategoryId ?? null,
       name: trimmedName,
       status: form.isActive ? "ACTIVE" : "INACTIVE",
       foundedDate: form.foundedDate || null,
@@ -821,6 +886,8 @@ onMounted(() => {
   if (!hasPermission("teams.view")) return;
   if (dropdownStore.organizationsResult.length === 0)
     dropdownStore.getOrganizationDropdown();
+  if (dropdownStore.ageCategoriesResult.length === 0)
+    dropdownStore.getAgeCategoriesDropdown();
   if (dropdownStore.teamFilterStatuses.length === 0)
     dropdownStore.getTeamStatuses(true);
 

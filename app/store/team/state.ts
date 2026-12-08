@@ -18,6 +18,11 @@ export function useTeamState() {
     page: number;
     pageSize: number;
   } | null>(null);
+  const rosterAgeCategory = ref<{
+    id: number;
+    name: string;
+    minBirthDate: string | null;
+  } | null>(null);
 
   return {
     loading,
@@ -27,5 +32,6 @@ export function useTeamState() {
     rosterLoading,
     rosterList,
     rosterMeta,
+    rosterAgeCategory,
   };
 }

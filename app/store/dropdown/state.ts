@@ -10,7 +10,17 @@ export function useDropdownState() {
     { value: number; label: string; roles: string[] }[]
   >([]);
   const rosterUsersResult = ref<
-    { value: number; label: string; roles: string[] }[]
+    {
+      value: number;
+      label: string;
+      roles: string[];
+      ageAdvisory?: {
+        code: string;
+        severity: "INFO" | "WARNING" | "BLOCKER";
+        message: string;
+        params: Record<string, string | number | boolean | null>;
+      } | null;
+    }[]
   >([]);
   const roles = ref<SelectOption[]>([]);
   const userStatuses = ref<SelectOption[]>([]);
