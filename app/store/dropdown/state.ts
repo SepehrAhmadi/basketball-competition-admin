@@ -69,6 +69,9 @@ export function useDropdownState() {
     }[]
   >([]);
   const gameStatuses = ref<SelectOption[]>([]);
+  const gameEventTypes = ref<
+    { value: string; label: string; group: string; isAction: boolean }[]
+  >([]);
 
   return {
     usersResult,
@@ -93,5 +96,6 @@ export function useDropdownState() {
     leagueGroupsResult,
     leagueTeamsResult,
     gameStatuses,
+    gameEventTypes,
   };
 }

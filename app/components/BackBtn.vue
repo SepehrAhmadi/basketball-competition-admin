@@ -1,14 +1,18 @@
 <template>
   <v-btn
     @click="handleClick"
+    :size="size"
     variant="outlined"
     rounded="lg"
-    class="tw:px-4! tw:group tw:dark:border-gray-300! tw:dark:text-gray-300!"
+    class="tw:group tw:dark:border-gray-300! tw:dark:text-gray-300!"
+    :class="size === 'small' ? 'tw:px-3!' : 'tw:px-4!'"
   >
-    <div class="tw:text-[12px]!">بارگشت</div>
+    <div :class="size === 'small' ? 'tw:text-[11px]!' : 'tw:text-[12px]!'">
+      بارگشت
+    </div>
     <icon-arrow-left
-      class="tw:text-[18px]! tw:ms-1! tw:group-hover:-translate-x-1.5 tw:transition tw:duration-200"
-      :class="''"
+      class="tw:ms-1! tw:group-hover:-translate-x-1.5 tw:transition tw:duration-200"
+      :class="size === 'small' ? 'tw:text-[16px]!' : 'tw:text-[18px]!'"
     />
   </v-btn>
 </template>
@@ -18,6 +22,10 @@ const props = defineProps({
   color: {
     type: String,
     default: "white",
+  },
+  size: {
+    type: String,
+    default: undefined,
   },
 });
 

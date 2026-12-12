@@ -389,6 +389,23 @@ export function useDropdownActions(state: StateType) {
       });
   };
 
+  const getGameEventTypes = () => {
+    const axios = useApi();
+
+    return axios
+      .get("/dropdown/game-event-types")
+      .then((res) => {
+        const list = res.data.data.eventTypes ?? [];
+        state.gameEventTypes.value = Array.isArray(list) ? list : [];
+      })
+      .catch((err) => {
+        console.log(err);
+        handlerStore.setError(
+          err.response?.data?.message || "خطا در دریافت انواع رویدادهای بازی",
+        );
+      });
+  };
+
   const clearLeagueDropdowns = () => {
     latestLeagueTeamsRequest += 1;
     state.leagueGroupsResult.value = [];
@@ -416,6 +433,7 @@ export function useDropdownActions(state: StateType) {
     getLeagueGroupDropdown,
     getLeagueTeamDropdown,
     getGameStatuses,
+    getGameEventTypes,
     clearLeagueDropdowns,
   };
 }

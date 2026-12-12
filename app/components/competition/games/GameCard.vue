@@ -58,6 +58,9 @@
               :color="statusColor(game.status)"
             >
               {{ statusLabel(game.status) }}
+              <template v-if="game.status === 'LIVE' && game.currentPeriod">
+                · {{ periodLabel(game.currentPeriod) }}
+              </template>
             </v-chip>
           </template>
           <span class="tw:text-xs tw:p-2">{{ game.cancelReason }}</span>
@@ -314,7 +317,11 @@
                   :aria-label="a.title"
                   @click="emit('action', { key: a.key, game })"
                 >
-                  <icon-refresh v-if="a.key === 'reschedule'" class="tw:text-[16px]" />
+                  <icon-clipboard
+                    v-if="a.key === 'scoresheet'"
+                    class="tw:text-[16px]"
+                  />
+                  <icon-refresh v-else-if="a.key === 'reschedule'" class="tw:text-[16px]" />
                   <icon-document-edit v-else-if="a.key === 'result'" class="tw:text-[16px]" />
                   <icon-date v-else-if="a.key === 'schedule'" class="tw:text-[16px]" />
                   <icon-check-circle v-else-if="a.key === 'start'" class="tw:text-[16px]" />
@@ -355,6 +362,8 @@ const emit = defineEmits<{
 const statusLabel = (v: string) =>
   props.statuses.find((s: any) => s.value === v)?.label ?? v;
 
+const periodLabel = (p: number) => (p <= 4 ? `Q${p}` : `OT${p - 4}`);
+
 const statusColor = (v: string) =>
   (
     ({
@@ -390,6 +399,17 @@ const actionList = computed<ActionItem[]>(() => {
   const game = props.game;
   const can = props.can;
   const list: ActionItem[] = [];
+
+  if (
+    game.status === "LIVE" ||
+    (game.status === "FINISHED" && game.resultType !== "FORFEIT")
+  )
+    list.push({
+      key: "scoresheet",
+      title: game.status === "LIVE" ? "اسکورشیت زنده" : "آمار بازی",
+      lock: null,
+      icon: "icon-clipboard",
+    });
 
   if (game.status === "CANCELED" && !game.rescheduledTo && can.create)
     list.push({

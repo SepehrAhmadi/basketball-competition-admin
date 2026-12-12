@@ -1,6 +1,7 @@
 export type CompetitionView = "groups" | "games" | "bracket";
 export type PageState = "idle" | "loading" | "ready" | "error";
 export type GameActionKey =
+  | "scoresheet"
   | "reschedule"
   | "result"
   | "schedule"

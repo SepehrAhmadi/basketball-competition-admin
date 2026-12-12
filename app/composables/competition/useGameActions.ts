@@ -40,6 +40,12 @@ export function useGameActions(
 
   const handle = (key: GameActionKey, game: any) => {
     switch (key) {
+      case "scoresheet":
+        if (!selectedLeagueId.value) return;
+        return navigateTo({
+          path: `/competition/games/${game.id}`,
+          query: { editionId: String(selectedLeagueId.value) },
+        });
       case "reschedule":
         return gameForm.openReschedule(game);
       case "schedule":
