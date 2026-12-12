@@ -47,7 +47,8 @@
           <v-btn
             block
             class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
-            :disabled="refreshDisabled"
+            :loading="refreshLoading"
+            :disabled="refreshDisabled || refreshLoading"
             @click="emit('refresh')"
           >
             <icon-refresh class="tw:text-[18px]" />
@@ -68,6 +69,7 @@ defineProps<{
   items: any[];
   selectDisabled: boolean;
   refreshDisabled: boolean;
+  refreshLoading?: boolean;
 }>();
 
 const emit = defineEmits<{

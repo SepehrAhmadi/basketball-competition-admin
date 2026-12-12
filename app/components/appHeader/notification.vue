@@ -43,6 +43,8 @@
             size="x-small"
             color="primary"
             class="tw:text-[10px]! tw:px-2! tw:h-6! tw:rounded-md!"
+            :loading="notificationStore.markingAll"
+            :disabled="notificationStore.markingAll"
             @click="notificationStore.markAllRead()"
           >
             خواندن همه
@@ -71,7 +73,12 @@
               v-for="item in notificationStore.widgetItems"
               :key="item.id"
               class="tw:px-3.5! tw:py-2.5! tw:cursor-pointer tw:transition tw:duration-150 tw:hover:bg-gray-50 tw:dark:hover:bg-primary-dark/50"
-              :class="!item.isRead ? 'tw:bg-blue-50/50 tw:dark:bg-primary-dark/35' : ''"
+              :class="[
+                !item.isRead ? 'tw:bg-blue-50/50 tw:dark:bg-primary-dark/35' : '',
+                notificationStore.markingAll || notificationStore.markingIds.includes(item.id)
+                  ? 'tw:opacity-60 tw:pointer-events-none'
+                  : '',
+              ]"
               @click="onItemClick(item)"
             >
               <div class="tw:flex tw:items-center tw:justify-between tw:gap-2">
@@ -153,6 +160,12 @@ const onBellClick = () => {
 };
 
 const onItemClick = async (item: AdminNotificationItem) => {
+  if (
+    notificationStore.markingAll ||
+    notificationStore.markingIds.includes(item.id)
+  ) {
+    return;
+  }
   if (!item.isRead) {
     await notificationStore.markRead(item.id);
   }

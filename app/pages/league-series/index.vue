@@ -63,6 +63,7 @@
                     <v-btn
                       size="small"
                       class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md! tw:text-[12px]!"
+                      :disabled="handlerStore.loadingBtn"
                       aria-label="انتخاب لوگوی لیگ"
                       @click="triggerFileInput"
                     >
@@ -72,6 +73,7 @@
                       v-if="hasLogo"
                       size="small"
                       class="tw:bg-red-500! hover:tw:bg-red-500/90! tw:text-white! tw:rounded-md! tw:text-[12px]!"
+                      :disabled="handlerStore.loadingBtn"
                       aria-label="حذف لوگوی لیگ"
                       @click="removeLogo"
                     >

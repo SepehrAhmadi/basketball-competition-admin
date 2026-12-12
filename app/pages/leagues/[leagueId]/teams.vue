@@ -131,7 +131,7 @@
                   <span v-bind="props">
                     <v-btn
                       class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
-                      :disabled="!!leagueStore.registerLock"
+                      :disabled="!!leagueStore.registerLock || isLoading || addingTeamId !== null || handlerStore.loadingBtn"
                       @click="switchMode('add')"
                     >
                       <icon-plus class="tw:text-[20px]" />
@@ -147,6 +147,7 @@
               <v-btn
                 v-else-if="mode === 'add'"
                 variant="outlined"
+                :disabled="isLoading || addingTeamId !== null || handlerStore.loadingBtn"
                 @click="switchMode('list')"
               >
                 <icon-arrow-left class="tw:text-[18px]" />

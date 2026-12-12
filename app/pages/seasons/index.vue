@@ -131,6 +131,8 @@
                         variant="text"
                         rounded="0"
                         class="tw:min-w-2!"
+                        :loading="loadingEditId === item.id"
+                        :disabled="loadingEditId !== null || handlerStore.loadingBtn"
                         @click="openEdit(item.id)"
                       >
                         <icon-edit-box class="tw:text-[16px]" />
@@ -484,16 +486,25 @@ const openCreateMode = () => {
   Object.assign(form, defaultForm());
 };
 
+const loadingEditId = ref<number | null>(null);
+
 const openEdit = (id: number) => {
+  if (loadingEditId.value !== null || handlerStore.loadingBtn) return;
+  loadingEditId.value = id;
   editingId.value = id;
-  seasonStore.getSeasonById(id).then(() => {
-    if (seasonStore.seasonDetail) {
-      form.name = seasonStore.seasonDetail.name || "";
-      form.startDate = seasonStore.seasonDetail.startDate || "";
-      form.endDate = seasonStore.seasonDetail.endDate || "";
-      form.isActive = seasonStore.seasonDetail.isActive ?? true;
-    }
-  });
+  seasonStore
+    .getSeasonById(id)
+    .then(() => {
+      if (seasonStore.seasonDetail) {
+        form.name = seasonStore.seasonDetail.name || "";
+        form.startDate = seasonStore.seasonDetail.startDate || "";
+        form.endDate = seasonStore.seasonDetail.endDate || "";
+        form.isActive = seasonStore.seasonDetail.isActive ?? true;
+      }
+    })
+    .finally(() => {
+      loadingEditId.value = null;
+    });
 };
 
 const onFormSubmit = () => {

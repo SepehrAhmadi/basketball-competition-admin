@@ -46,8 +46,14 @@
       <div
         @click="logout"
         class="tw:flex tw:justify-start tw:items-center tw:p-2! tw:group tw:cursor-pointer"
+        :class="handlerStore.loadingBtn ? 'tw:opacity-60 tw:pointer-events-none' : ''"
       >
+        <icon-button-loader
+          v-if="handlerStore.loadingBtn"
+          class="tw:w-4.5 tw:h-4.5 tw:text-red-700 tw:dark:text-red-600 tw:me-1!"
+        />
         <icon-logout
+          v-else
           class="tw:w-4.5 tw:h-4.5 tw:text-red-700 tw:group-hover:text-red-900 tw:dark:text-red-600 tw:dark:group-hover:text-red-500 tw:transition tw:duration-100 tw:cursor-pointer tw:me-1!"
         />
         <div
@@ -66,8 +72,10 @@ import avatar from "~/assets/image/default-avatar.png";
 
 import { useAuthStore } from "~/store/auth";
 import { useUserStore } from "~/store/user";
+import { useHandlerStore } from "~/store/handler";
 const authStore = useAuthStore();
 const userStore = useUserStore();
+const handlerStore = useHandlerStore();
 
 // composables
 const { editProfileDrawer } = useEditProfile();
@@ -87,6 +95,7 @@ const avatarSrc = computed(
 );
 
 const logout = () => {
+  if (handlerStore.loadingBtn) return;
   authStore.logout();
 };
 </script>

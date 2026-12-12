@@ -159,6 +159,8 @@
                           <v-tooltip v-if="isSuperAdmin && item.adminLevel === 'ADMIN'" location="top">
                             <template #activator="{ props }">
                               <v-btn v-bind="props" size="x-small" variant="plain" rounded="pill"
+                                :loading="permissionsLoading && activePermissionsUser?.id === item.id"
+                                :disabled="permissionsLoading || handlerStore.loadingBtn"
                                 @click="openPermissionsDrawer(item)">
                                 <icon-key class="tw:text-color-lighter tw:text-[21px]" />
                               </v-btn>
@@ -169,6 +171,8 @@
                           <v-tooltip v-if="hasPermission('users.update')" location="top">
                             <template #activator="{ props }">
                               <v-btn v-bind="props" size="x-small" variant="plain" rounded="pill"
+                                :loading="loadingEditId === item.id"
+                                :disabled="loadingEditId !== null || handlerStore.loadingBtn"
                                 @click="openEditDialog(item.id)">
                                 <icon-edit-box class="tw:text-color-lighter tw:text-[21px]" />
                               </v-btn>
@@ -202,6 +206,8 @@
                           <v-tooltip v-if="hasPermission('users.restore')" location="top">
                             <template #activator="{ props }">
                               <v-btn v-bind="props" size="x-small" variant="plain" rounded="pill"
+                                :loading="restoreLoading && restoreTarget?.id === item.id"
+                                :disabled="restoreLoading || handlerStore.loadingBtn"
                                 @click="openRestoreDialog(item)">
                                 <icon-refresh class="tw:text-color-lighter tw:text-[21px]" />
                               </v-btn>
@@ -889,6 +895,7 @@ const hasMissingRestoreFields = computed(() => {
 });
 
 const openRestoreDialog = (item: any) => {
+  if (restoreLoading.value) return;
   restoreTarget.value = item;
   restoreDetail.value = null;
   userStore.userDetail = null;
@@ -1054,6 +1061,7 @@ const lockHint = (code: string) =>
     .join("، ")}`;
 
 const openPermissionsDrawer = (user: any) => {
+  if (permissionsLoading.value) return;
   activePermissionsUser.value = { id: user.id, fullName: user.fullName };
   permissionsDrawerOpen.value = true;
   permissionsLoading.value = true;
@@ -1132,20 +1140,29 @@ const openCreateDialog = () => {
   dialogOpen.value = true;
 };
 
+const loadingEditId = ref<number | null>(null);
+
 const openEditDialog = (id: number) => {
+  if (loadingEditId.value !== null || handlerStore.loadingBtn) return;
+  loadingEditId.value = id;
   dialogMode.value = "edit";
   editingId.value = id;
-  userStore.getUserById(id).then(() => {
-    if (userStore.userDetail) {
-      form.fullName = userStore.userDetail.fullName || null;
-      form.phone = userStore.userDetail.phone || null;
-      form.email = userStore.userDetail.email || null;
-      form.birthDate = userStore.userDetail.birthDate || null;
-      form.nationalId = userStore.userDetail.nationalId || null;
-      form.roles = userStore.userDetail.roles || [];
-    }
-    dialogOpen.value = true;
-  });
+  userStore
+    .getUserById(id)
+    .then(() => {
+      if (userStore.userDetail) {
+        form.fullName = userStore.userDetail.fullName || null;
+        form.phone = userStore.userDetail.phone || null;
+        form.email = userStore.userDetail.email || null;
+        form.birthDate = userStore.userDetail.birthDate || null;
+        form.nationalId = userStore.userDetail.nationalId || null;
+        form.roles = userStore.userDetail.roles || [];
+      }
+      dialogOpen.value = true;
+    })
+    .finally(() => {
+      loadingEditId.value = null;
+    });
 };
 
 const onDialogSubmit = () => {

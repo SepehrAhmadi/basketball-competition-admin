@@ -84,6 +84,7 @@
                   variant="outlined"
                   size="small"
                   class="tw:rounded-md!"
+                  :disabled="notificationStore.loading || notificationStore.markingAll"
                   @click="resetFilters"
                 >
                   پاک کردن فیلتر
@@ -93,6 +94,8 @@
                   v-if="notificationStore.unreadCount > 0"
                   size="small"
                   class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
+                  :loading="notificationStore.markingAll"
+                  :disabled="notificationStore.markingAll || notificationStore.loading"
                   @click="onMarkAllRead"
                 >
                   <icon-check-double class="tw:text-[17px]" />
@@ -104,6 +107,7 @@
                   size="small"
                   class="tw:rounded-md!"
                   :loading="notificationStore.loading"
+                  :disabled="notificationStore.loading || notificationStore.markingAll"
                   @click="loadNotifications"
                 >
                   <icon-refresh class="tw:text-[17px]" />
@@ -200,6 +204,11 @@
                             size="x-small"
                             variant="tonal"
                             color="success"
+                            :loading="notificationStore.markingIds.includes(item.id)"
+                            :disabled="
+                              notificationStore.markingAll ||
+                              notificationStore.markingIds.includes(item.id)
+                            "
                             @click="notificationStore.markRead(item.id)"
                           >
                             <icon-check class="tw:text-[16px]" />
@@ -219,6 +228,17 @@
                             size="x-small"
                             variant="tonal"
                             color="primary"
+                            :loading="
+                              openingEntityId === item.id ||
+                              (!item.isRead &&
+                                notificationStore.markingIds.includes(item.id))
+                            "
+                            :disabled="
+                              openingEntityId !== null ||
+                              notificationStore.markingAll ||
+                              (!item.isRead &&
+                                notificationStore.markingIds.includes(item.id))
+                            "
                             @click="openEntity(item)"
                           >
                             <icon-view class="tw:text-[16px]" />
@@ -259,6 +279,7 @@ const pageSize = ref(10);
 const filterMode = ref<"all" | "unread">("all");
 const fromDate = ref<string>("");
 const toDate = ref<string>("");
+const openingEntityId = ref<number | null>(null);
 
 const filterOptions = [
   { label: "همه اعلان‌ها", value: "all" },
@@ -345,12 +366,18 @@ const getEntityRoute = (item: AdminNotificationItem): string | null => {
 };
 
 const openEntity = async (item: AdminNotificationItem) => {
-  if (!item.isRead) {
-    await notificationStore.markRead(item.id);
-  }
-  const route = getEntityRoute(item);
-  if (route) {
-    router.push(route);
+  if (openingEntityId.value !== null || notificationStore.markingAll) return;
+  openingEntityId.value = item.id;
+  try {
+    if (!item.isRead) {
+      await notificationStore.markRead(item.id);
+    }
+    const route = getEntityRoute(item);
+    if (route) {
+      await router.push(route);
+    }
+  } finally {
+    openingEntityId.value = null;
   }
 };
 

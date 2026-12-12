@@ -250,6 +250,8 @@
                             size="x-small"
                             variant="plain"
                             rounded="pill"
+                            :loading="detailLoading && editingId === item.id"
+                            :disabled="detailLoading || handlerStore.loadingBtn"
                             @click="openEditDialog(item.id)"
                           >
                             <icon-edit-box
@@ -816,6 +818,7 @@ const openCreateDialog = () => {
 };
 
 const openEditDialog = (id: number) => {
+  if (detailLoading.value || handlerStore.loadingBtn) return;
   dialogMode.value = "edit";
   editingId.value = id;
   resetForm();

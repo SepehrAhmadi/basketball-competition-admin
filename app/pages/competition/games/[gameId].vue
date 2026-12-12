@@ -49,6 +49,8 @@
       <div class="tw:flex tw:items-center tw:gap-2">
         <v-btn
           class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
+          :loading="scoresheetStore.loading"
+          :disabled="scoresheetStore.loading"
           @click="load"
         >
           <icon-refresh class="tw:text-[18px]" />
@@ -67,6 +69,7 @@
         :can-live-edit="canLiveEdit"
         :can-save-manual="canSaveManual"
         :mutating="scoresheetStore.mutating"
+        :refreshing="scoresheetStore.loading"
         :can-undo="!!latestUndoableEvent"
         :finish-disabled="finishDisabled"
         :finish-tooltip="finishTooltip"
@@ -145,6 +148,7 @@
               :recent-events="scoresheet.recentEvents ?? []"
               :editable="canLiveEdit"
               :mutating="scoresheetStore.mutating"
+              :reloading-events="eventTypesLoading"
               @record="onRecordEvent"
               @delete-event="onDeleteEvent"
               @reload-events="loadEventTypes"
@@ -248,6 +252,7 @@ const swapState = ref<{ side: "home" | "away"; outMemberId: number } | null>(
 const startersDialogOpen = ref(false);
 const startersSide = ref<"home" | "away">("home");
 const finishDialogOpen = ref(false);
+const eventTypesLoading = ref(false);
 const manualTableRef = ref<{ submit: () => void } | null>(null);
 
 watchEffect(() => {
@@ -353,7 +358,7 @@ const syncSelection = (s: any) => {
 };
 
 const load = async () => {
-  if (!canView.value || !validParams.value) return;
+  if (!canView.value || !validParams.value || scoresheetStore.loading) return;
   const ok = await scoresheetStore.getScoresheet(editionId.value, gameId.value);
   if (ok) syncSelection(scoresheetStore.scoresheet);
 };
@@ -454,9 +459,15 @@ watch(
   },
 );
 
-const loadEventTypes = () => {
+const loadEventTypes = async () => {
+  if (eventTypesLoading.value) return;
   if (typeof dropdownStore.getGameEventTypes === "function") {
-    dropdownStore.getGameEventTypes();
+    eventTypesLoading.value = true;
+    try {
+      await dropdownStore.getGameEventTypes();
+    } finally {
+      eventTypesLoading.value = false;
+    }
   }
 };
 

@@ -62,6 +62,8 @@
           >
             <v-btn
               size="35"
+              :loading="loading"
+              :disabled="loading"
               class="tw:shadow-none! tw:flex-1 tw:bg-secondary-dark! tw:text-white!"
               @click="triggerFileInput"
             >
@@ -190,6 +192,7 @@
         </v-autocomplete>
         <div class="tw:flex tw:justify-end">
           <v-btn
+            :disabled="loading"
             class="tw:shadow-none! tw:flex-1 tw:bg-secondary-dark! tw:text-white!"
             @click="onSaveProfile"
           >
@@ -289,6 +292,7 @@
         </v-text-field>
         <div class="tw:flex tw:justify-end">
           <v-btn
+            :disabled="loading"
             class="tw:shadow-none! tw:flex-1 tw:bg-secondary-dark! tw:text-white!"
             @click="onChangePassword"
           >
@@ -415,6 +419,7 @@ watch(currentUser, (profile) => {
 
 // ======= functions =======
 const triggerFileInput = () => {
+  if (loading.value) return;
   if (fileInput.value) {
     fileInput.value.click();
   }
@@ -446,7 +451,7 @@ const handleFileSelect = (event: any) => {
 };
 
 const onRemoveAvatar = () => {
-  if (!hasAvatar.value) return;
+  if (loading.value || !hasAvatar.value) return;
   userStore.removeAvatar().then((ok) => {
     if (!ok) return;
     clearFileInput();
@@ -456,6 +461,7 @@ const onRemoveAvatar = () => {
 };
 
 const onSaveProfile = async () => {
+  if (loading.value) return;
   if (profileFormRef.value) {
     const { valid } = await profileFormRef.value.validate();
     if (!valid) {
@@ -481,6 +487,7 @@ const onSaveProfile = async () => {
 };
 
 const onChangePassword = () => {
+  if (loading.value) return;
   if (
     !passwordForm.currentPassword ||
     !passwordForm.newPassword ||

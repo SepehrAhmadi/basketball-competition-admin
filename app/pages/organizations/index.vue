@@ -194,6 +194,8 @@
                             size="x-small"
                             variant="plain"
                             rounded="pill"
+                            :loading="teamsLoading && activeOrganization?.id === item.id"
+                            :disabled="teamsLoading"
                             @click="openTeamsDrawer(item)"
                           >
                             <icon-layer
@@ -217,6 +219,8 @@
                             size="x-small"
                             variant="plain"
                             rounded="pill"
+                            :loading="detailLoading && editingId === item.id"
+                            :disabled="detailLoading || handlerStore.loadingBtn"
                             @click="openEditDialog(item.id)"
                           >
                             <icon-edit-box
@@ -975,6 +979,7 @@ const loadTeams = () => {
 };
 
 const openTeamsDrawer = (org: any) => {
+  if (teamsLoading.value) return;
   activeOrganization.value = { id: org.id, name: org.name };
   teamPage.value = 1;
   teamsDrawerOpen.value = true;
@@ -1068,6 +1073,7 @@ const openCreateDialog = () => {
 };
 
 const openEditDialog = (id: number) => {
+  if (detailLoading.value || handlerStore.loadingBtn) return;
   dialogMode.value = "edit";
   editingId.value = id;
   resetForm();

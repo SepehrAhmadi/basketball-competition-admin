@@ -35,6 +35,8 @@
       </div>
       <v-btn
         class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
+        :loading="loadingMore"
+        :disabled="loadingMore"
         @click="emit('retry')"
       >
         <icon-refresh class="tw:text-[18px]" />
@@ -139,6 +141,7 @@
           variant="text"
           class="tw:text-[12px]!"
           :loading="loadingMore"
+          :disabled="loadingMore"
           @click="emit('load-more')"
         >
           نمایش بیشتر

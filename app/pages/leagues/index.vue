@@ -301,8 +301,9 @@
                         size="small"
                         variant="text"
                         rounded="0"
-                        class="tw:min-w-2!
-"
+                        class="tw:min-w-2!"
+                        :loading="loadingStatusId === item.id"
+                        :disabled="loadingStatusId !== null || handlerStore.loadingBtn"
                         @click="openStatusDialog(item)"
                       >
                         <icon-refresh class="tw:text-[16px]" />
@@ -322,6 +323,8 @@
                         variant="text"
                         rounded="0"
                         class="tw:min-w-2!"
+                        :loading="loadingEditId === item.id"
+                        :disabled="loadingEditId !== null || handlerStore.loadingBtn"
                         @click="openEdit(item.id)"
                       >
                         <icon-edit-box
@@ -1091,17 +1094,26 @@ const statusOptions = computed(() =>
   })),
 );
 
+const loadingStatusId = ref<number | null>(null);
+
 const openStatusDialog = (item: any) => {
+  if (loadingStatusId.value !== null || statusDialogLoading.value) return;
+  loadingStatusId.value = item.id;
   statusDialogOpen.value = true;
   statusDialogLoading.value = true;
   statusTarget.value = null;
   statusFormValue.value = null;
-  leagueStore.getLeagueById(item.id, { silent: true }).then((detail) => {
-    statusDialogLoading.value = false;
-    if (!detail) return;
-    statusTarget.value = detail;
-    statusFormValue.value = null;
-  });
+  leagueStore
+    .getLeagueById(item.id, { silent: true })
+    .then((detail) => {
+      if (!detail) return;
+      statusTarget.value = detail;
+      statusFormValue.value = null;
+    })
+    .finally(() => {
+      statusDialogLoading.value = false;
+      loadingStatusId.value = null;
+    });
 };
 
 const onStatusConfirm = () => {
@@ -1352,20 +1364,29 @@ const openCreateMode = () => {
   Object.assign(form, defaultForm());
 };
 
+const loadingEditId = ref<number | null>(null);
+
 const openEdit = (id: number) => {
+  if (loadingEditId.value !== null || handlerStore.loadingBtn) return;
+  loadingEditId.value = id;
   editingId.value = id;
   activeSideTab.value = "league";
   resetFormatForm();
-  leagueStore.getLeagueById(id).then((detail) => {
-    if (!detail) return;
-    form.ageCategoryId = detail.ageCategory?.id ?? null;
-    form.seriesId = detail.series?.id ?? null;
-    form.seasonId = detail.season?.id ?? null;
-    form.startDate = detail.startDate || "";
-    form.endDate = detail.endDate || "";
-    form.rosterDeadline = detail.rosterDeadline || "";
-    form.description = detail.description || "";
-  });
+  leagueStore
+    .getLeagueById(id)
+    .then((detail) => {
+      if (!detail) return;
+      form.ageCategoryId = detail.ageCategory?.id ?? null;
+      form.seriesId = detail.series?.id ?? null;
+      form.seasonId = detail.season?.id ?? null;
+      form.startDate = detail.startDate || "";
+      form.endDate = detail.endDate || "";
+      form.rosterDeadline = detail.rosterDeadline || "";
+      form.description = detail.description || "";
+    })
+    .finally(() => {
+      loadingEditId.value = null;
+    });
 };
 
 const onFormSubmit = () => {

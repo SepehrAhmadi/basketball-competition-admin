@@ -21,7 +21,8 @@
         :model-value="selectedLeagueId"
         :items="selection.leagueOptions.value"
         :select-disabled="mutating"
-        :refresh-disabled="!selectedLeagueId || mutating"
+        :refresh-disabled="!selectedLeagueId || mutating || isRefreshing"
+        :refresh-loading="isRefreshing"
         @select="selection.onLeagueSelect($event)"
         @search="selection.onLeagueSearch($event)"
         @refresh="selection.onRefresh()"
@@ -59,6 +60,8 @@
         </div>
         <v-btn
           class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
+          :loading="pageState === 'loading'"
+          :disabled="pageState === 'loading'"
           @click="selection.loadLeague(selectedLeagueId)"
         >
           <icon-refresh class="tw:text-[18px]" />
@@ -197,6 +200,15 @@ watch(activeView, (view) => {
     bracket.loadBracket();
   }
 });
+
+const isRefreshing = computed(
+  () =>
+    pageState.value === "loading" ||
+    ctx.groupStore.loading ||
+    ctx.groupStore.unassignedLoading ||
+    ctx.gameStore.loading ||
+    ctx.bracketStore.loading,
+);
 
 onMounted(() => selection.init());
 </script>

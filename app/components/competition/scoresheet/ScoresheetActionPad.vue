@@ -34,6 +34,8 @@
           size="x-small"
           variant="outlined"
           class="tw:rounded-md! tw:text-[11px]!"
+          :loading="reloadingEvents"
+          :disabled="reloadingEvents"
           @click="emit('reload-events')"
         >
           <icon-refresh class="tw:text-[14px] tw:ml-1!" />
@@ -149,6 +151,7 @@ const props = defineProps<{
   recentEvents: any[];
   editable: boolean;
   mutating: boolean;
+  reloadingEvents?: boolean;
 }>();
 
 const emit = defineEmits<{

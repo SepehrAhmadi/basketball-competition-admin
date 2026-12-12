@@ -118,6 +118,8 @@
                         variant="text"
                         rounded="0"
                         class="tw:min-w-2!"
+                        :loading="loadingEditId === item.id"
+                        :disabled="loadingEditId !== null || handlerStore.loadingBtn"
                         @click="openEdit(item.id)"
                       >
                         <icon-edit-box class="tw:text-[16px]" />
@@ -701,15 +703,23 @@ const openCreateMode = () => {
   Object.assign(form, defaultForm());
 };
 
+const loadingEditId = ref<number | null>(null);
+
 const openEdit = (id: number) => {
+  if (loadingEditId.value !== null || handlerStore.loadingBtn) return;
+  loadingEditId.value = id;
   editingId.value = id;
   cutoffRows.value = [];
-  ageCategoryStore.getAgeCategoryById(id).then(() => {
-    if (ageCategoryStore.ageCategoryDetail) {
-      form.name = ageCategoryStore.ageCategoryDetail.name || "";
-    }
+  Promise.all([
+    ageCategoryStore.getAgeCategoryById(id).then(() => {
+      if (ageCategoryStore.ageCategoryDetail) {
+        form.name = ageCategoryStore.ageCategoryDetail.name || "";
+      }
+    }),
+    loadCutoffs(id),
+  ]).finally(() => {
+    loadingEditId.value = null;
   });
-  loadCutoffs(id);
 };
 
 const onFormSubmit = () => {

@@ -70,7 +70,8 @@
             rounded="lg"
             class="tw:px-3! tw:text-[11px]! tw:border-gray-300! tw:dark:border-gray-600!"
             aria-label="بروزرسانی"
-            :disabled="mutating"
+            :loading="refreshing"
+            :disabled="mutating || refreshing"
             @click="emit('refresh')"
           >
             <icon-refresh class="tw:text-[15px] tw:ml-1!" />
@@ -196,6 +197,7 @@ const props = defineProps<{
   canLiveEdit: boolean;
   canSaveManual: boolean;
   mutating: boolean;
+  refreshing?: boolean;
   canUndo: boolean;
   finishDisabled: boolean;
   finishTooltip: string;
