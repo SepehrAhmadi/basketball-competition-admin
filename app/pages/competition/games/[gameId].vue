@@ -263,6 +263,25 @@ const canLiveEdit = computed(
   () => canEdit.value && scoresheet.value?.liveLock === null,
 );
 
+// Auto-collapse the side bar once, when live recording becomes possible.
+const collapseSidebarRequest = useState<number>("sidebar-collapse-request", () => 0);
+const autoCollapsedForGame = ref<number | null>(null);
+watch(
+  [canLiveEdit, () => scoresheet.value?.game?.id, () => scoresheet.value?.game?.status],
+  ([can, gameId]) => {
+    if (
+      can &&
+      gameId &&
+      scoresheet.value?.game?.status === "LIVE" &&
+      autoCollapsedForGame.value !== gameId
+    ) {
+      autoCollapsedForGame.value = gameId as number;
+      collapseSidebarRequest.value++;
+    }
+  },
+  { immediate: true },
+);
+
 const canSaveManual = computed(
   () =>
     mode.value === "manual" &&

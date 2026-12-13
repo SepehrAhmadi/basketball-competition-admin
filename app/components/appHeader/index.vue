@@ -144,6 +144,16 @@ const isDesktop = ref(false);
 const drawer = ref(true);
 const rail = ref(false);
 
+// Collapse requested by pages (e.g. live scoresheet when recording is possible)
+const collapseRequest = useState<number>("sidebar-collapse-request", () => 0);
+watch(collapseRequest, () => {
+  if (isDesktop.value) {
+    rail.value = true;
+  } else {
+    drawer.value = false;
+  }
+});
+
 const activeItem = ref<string | null>(null);
 const openGroup = ref<string | null>(null);
 

@@ -47,33 +47,44 @@
           </v-chip>
         </div>
 
-        <div class="tw:space-y-1.5">
+        <div class="tw:flex tw:flex-col tw:gap-2.5">
           <div
             v-for="p in roster"
             :key="p.leagueTeamMemberId"
-            class="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:px-2.5! tw:py-2! tw:rounded-lg tw:border tw:cursor-pointer tw:transition"
+            class="tw:flex tw:items-center tw:justify-between tw:gap-3 tw:rounded-lg tw:border-2 tw:p-2! tw:cursor-pointer tw:transition"
             :class="
               isSelected(p.leagueTeamMemberId)
-                ? 'tw:border-primary tw:bg-primary/10'
-                : 'tw:border-gray-200 tw:dark:border-gray-700'
+                ? 'tw:border-green-500 tw:bg-green-100 tw:dark:bg-green-900/20'
+                : 'tw:border-transparent tw:bg-black/5 tw:dark:bg-white/5'
             "
             @click="toggle(p.leagueTeamMemberId)"
           >
             <div class="tw:flex tw:items-center tw:gap-2">
               <span
-                class="tw:w-8 tw:h-7 tw:rounded-md tw:bg-gray-100 tw:dark:bg-gray-700 tw:flex tw:items-center tw:justify-center tw:text-[12px] tw:font-bold"
+                class="tw:w-9 tw:h-8 tw:shrink-0 tw:rounded-md tw:bg-gray-200/80 tw:dark:bg-gray-700 tw:flex tw:items-center tw:justify-center tw:text-[15px] tw:font-extrabold tw:tabular-nums"
               >
                 {{ p.jerseyNumber ?? "—" }}
               </span>
               <span class="tw:text-[13px] tw:font-medium">{{ p.fullName }}</span>
             </div>
-            <v-icon
-              v-if="isSelected(p.leagueTeamMemberId)"
-              color="primary"
+            <v-btn
+              icon
               size="small"
+              variant="text"
+              :color="isSelected(p.leagueTeamMemberId) ? 'success' : 'default'"
+              :aria-label="
+                isSelected(p.leagueTeamMemberId)
+                  ? 'حذف از ترکیب'
+                  : 'افزودن به ترکیب'
+              "
+              @click.stop="toggle(p.leagueTeamMemberId)"
             >
-              mdi-check-circle
-            </v-icon>
+              <icon-check
+                v-if="isSelected(p.leagueTeamMemberId)"
+                class="tw:text-[20px]"
+              />
+              <icon-plus v-else class="tw:text-[20px]" />
+            </v-btn>
           </div>
         </div>
       </v-card-text>

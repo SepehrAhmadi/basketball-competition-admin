@@ -200,7 +200,17 @@
               <td class="tw:whitespace-nowrap tw:font-semibold">
                 {{ row.jerseyNumber ?? "—" }} · {{ row.fullName }}
               </td>
-              <td>
+              <td v-if="!editable">
+                <v-chip
+                  size="x-small"
+                  :color="row.isStarter ? 'success' : 'grey'"
+                  variant="tonal"
+                  class="tw:h-5! tw:text-[10px]!"
+                >
+                  {{ row.isStarter ? "شروع کننده" : "نیمکت" }}
+                </v-chip>
+              </td>
+              <td v-else>
                 <input
                   type="checkbox"
                   :checked="row.isStarter"
@@ -221,6 +231,18 @@
                   :disabled="!editable"
                   class="no-spinner tw:w-12 tw:px-1! tw:py-0.5! tw:text-center tw:rounded tw:border tw:border-gray-300 tw:dark:border-gray-600 tw:bg-transparent tw:tabular-nums"
                 />
+              </td>
+            </tr>
+            <!-- Team Totals Row -->
+            <tr class="tw:bg-gray-100/70 tw:dark:bg-gray-800/70 tw:font-bold">
+              <td colspan="2">جمع کل تیم</td>
+              <td class="tw:tabular-nums">{{ side.sumPoints }}</td>
+              <td
+                v-for="field in statFields"
+                :key="field"
+                class="tw:tabular-nums tw:px-1!"
+              >
+                {{ sumField(side.rows, field) }}
               </td>
             </tr>
           </tbody>
@@ -329,6 +351,9 @@ const rowPoints = (r: any) =>
 
 const sumTeamPoints = (rows: any[]) =>
   rows.reduce((sum, r) => sum + rowPoints(r), 0);
+
+const sumField = (rows: any[], field: string) =>
+  rows.reduce((sum, r) => sum + (Number(r[field]) || 0), 0);
 
 const countStarters = (rows: any[]) =>
   rows.filter((r) => Boolean(r.isStarter)).length;

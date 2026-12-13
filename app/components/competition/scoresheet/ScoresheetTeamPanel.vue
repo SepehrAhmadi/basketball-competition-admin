@@ -49,7 +49,7 @@
       </v-btn>
     </div>
 
-    <div v-else class="tw:space-y-1">
+    <div v-else class="tw:space-y-1.5!">
       <div
         v-for="p in onCourt"
         :key="p.leagueTeamMemberId"
@@ -187,7 +187,7 @@
       </div>
       <div
         v-else
-        class="tiny-scroll tw:space-y-1 tw:flex-1 tw:min-h-0 tw:max-h-72 tw:lg:max-h-none! tw:overflow-y-auto tw:pl-1!"
+        class="tiny-scroll tw:space-y-1.5! tw:flex-1 tw:min-h-0 tw:max-h-72 tw:lg:max-h-none! tw:overflow-y-auto tw:pl-1!"
       >
         <div
           v-for="p in bench"
