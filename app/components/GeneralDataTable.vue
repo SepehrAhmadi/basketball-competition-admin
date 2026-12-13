@@ -121,6 +121,22 @@ const onOptionsChange = (options: { page: number; itemsPerPage: number }) => {
 </template>
 
 <style>
+/* Fix Chromium RTL bug: sticky on <thead> freezes horizontal scroll; apply sticky to <th> instead */
+.general-data-table.v-table--fixed-header > .v-table__wrapper > table > thead {
+  position: static !important;
+}
+
+.general-data-table.v-table--fixed-header > .v-table__wrapper > table > thead > tr > th {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 2 !important;
+  background-color: #ffffff !important;
+}
+
+.dark .general-data-table.v-table--fixed-header > .v-table__wrapper > table > thead > tr > th {
+  background-color: var(--color-primary-dark) !important;
+}
+
 /* tiny scrollbar for data table */
 .general-data-table .v-table__wrapper::-webkit-scrollbar {
   width: 4px;

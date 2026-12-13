@@ -139,6 +139,7 @@ import checkShield from "../icon/checkShield.vue";
 import usersIcon from "../icon/users.vue";
 import layerIcon from "../icon/layer.vue";
 import cupIcon from "../icon/cup.vue";
+import chartIcon from "../icon/chart.vue";
 
 const isDesktop = ref(false);
 const drawer = ref(true);
@@ -232,6 +233,18 @@ const menuItems = computed(() => {
       subItems: null,
     },
     {
+      id: "reports",
+      title: "گزارشات",
+      icon: chartIcon,
+      subItems: [
+        { id: "reports-players", title: "گزارش بازیکنان", routeName: "reports-players", permission: "reports.view" },
+        { id: "reports-teams", title: "گزارش تیم‌ها", routeName: "reports-teams", permission: "reports.view" },
+        { id: "reports-competitions", title: "مسابقات و لیگ‌ها", routeName: "reports-competitions", permission: "reports.view" },
+        { id: "reports-organizations", title: "گزارش سازمان‌ها", routeName: "reports-organizations", permission: "reports.view" },
+        { id: "reports-audit", title: "ممیزی و کنترل کیفیت", routeName: "reports-audit", permission: "reports.audit.view" },
+      ],
+    },
+    {
       id: "users",
       title: "مدیریت کاربران",
       icon: usersIcon,
@@ -241,7 +254,7 @@ const menuItems = computed(() => {
   ];
 
   return items.flatMap((item) => {
-    if (item.id === "league-management") {
+    if (item.id === "league-management" || item.id === "reports") {
       const subItems = item.subItems?.filter(
         (sub) => sub.permission && hasPermission(sub.permission),
       );

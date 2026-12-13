@@ -236,6 +236,24 @@ export function useDropdownActions(state: StateType) {
       });
   };
 
+  const getTeamsDropdown = (params?: PaginatedDropdownParams & { organizationId?: number }) => {
+    const axios = useApi();
+
+    return axios
+      .get("/dropdowns/teams", {
+        params: { page: 1, pageSize: 100, ...(params ?? {}) },
+      })
+      .then((res) => {
+        const list = res.data.data.items ?? [];
+        state.teamsResult.value = Array.isArray(list) ? list : [];
+      })
+      .catch((err) => {
+        console.log(err);
+        state.teamsResult.value = [];
+        handlerStore.setError(err.response?.data?.message || "خطای سرور");
+      });
+  };
+
   const getLeagueDropdown = (params?: any) => {
     const axios = useApi();
 
@@ -425,6 +443,7 @@ export function useDropdownActions(state: StateType) {
     getSeasons,
     getAgeCategoriesDropdown,
     getOrganizationDropdown,
+    getTeamsDropdown,
     getLeagueDropdown,
     getLeagueSeriesDropdown,
     getTeamStatuses,

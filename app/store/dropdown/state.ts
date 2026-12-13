@@ -39,6 +39,9 @@ export function useDropdownState() {
   const organizationsResult = ref<
     { value: number; label: string; status?: string }[]
   >([]);
+  const teamsResult = ref<
+    { value: number; label: string; organizationId?: number; ageCategoryId?: number }[]
+  >([]);
   const leaguesResult = ref<
     {
       value: number;
@@ -89,6 +92,7 @@ export function useDropdownState() {
     seasonsResult,
     ageCategoriesResult,
     organizationsResult,
+    teamsResult,
     leaguesResult,
     leagueSeriesResult,
     leagueFormats,
