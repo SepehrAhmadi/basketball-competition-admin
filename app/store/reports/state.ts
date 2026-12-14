@@ -318,6 +318,7 @@ export interface AdminDashboardReport {
     activeOrganizationsCount: number;
     activeTeamsCount: number;
     activePlayersCount: number;
+    activeCoachesCount: number;
     openEditionsCount: number;
     registrationEditionsCount: number;
     liveGamesCount: number;
@@ -330,6 +331,11 @@ export interface AdminDashboardReport {
     forfeitsCount: number;
   };
   todayGames: AuditGameItem[];
+  games: {
+    live: AuditGameItem[];
+    upcoming: AuditGameItem[];
+    finished: AuditGameItem[];
+  };
 }
 
 export function useReportsState() {
