@@ -159,16 +159,12 @@
 
                   <!-- نام کاربر -->
                   <td>
-                    <div class="tw:flex tw:flex-col tw:items-center tw:gap-1 tw:text-nowrap!">
-                      <div class="tw:flex tw:items-center tw:gap-2">
-                        <v-avatar size="28" color="grey-lighten-2">
-                          <v-img v-if="item.user?.avatarUrl" :src="item.user.avatarUrl" cover />
-                          <icon-user v-else class="tw:text-[16px]" />
-                        </v-avatar>
-                        <span>{{ memberName(item) }}</span>
-                      </div>
-                      <AdvisoryChip v-if="item.ageAdvisory" :advisory="item.ageAdvisory" />
-                      <AdvisoryChip v-if="item.lock" :advisory="item.lock" />
+                    <div class="tw:flex tw:justify-center tw:items-center tw:gap-2 tw:text-nowrap!">
+                      <v-avatar size="28" color="grey-lighten-2">
+                        <v-img v-if="item.user?.avatarUrl" :src="item.user.avatarUrl" cover />
+                        <icon-user v-else class="tw:text-[16px]" />
+                      </v-avatar>
+                      <span>{{ memberName(item) }}</span>
                     </div>
                   </td>
 
