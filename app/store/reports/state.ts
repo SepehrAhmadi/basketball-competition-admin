@@ -79,7 +79,7 @@ export interface AdminPlayerReportRow {
   userId: number;
   fullName: string;
   photoUrl: string | null;
-  position: string | null;
+  positions: string[];
   team: { id: number; name: string; logoUrl: string | null } | null;
   organization: { id: number; name: string } | null;
   ageCategory: { id: number; name: string } | null;

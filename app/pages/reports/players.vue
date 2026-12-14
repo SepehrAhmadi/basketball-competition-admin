@@ -179,10 +179,11 @@
                     <div class="tw:flex tw:flex-col tw:items-center tw:text-nowrap!">
                       <span>{{ item.fullName }}</span>
                       <span
-                        v-if="item.position"
+                        v-if="item.positions?.length"
+                        dir="ltr"
                         class="tw:text-[11px] tw:text-color-lighter"
                       >
-                        {{ item.position }}
+                        {{ item.positions.join(", ") }}
                       </span>
                     </div>
                   </td>
