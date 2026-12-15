@@ -371,7 +371,7 @@
                     </td>
                     <td>
                       <div class="tw:flex tw:justify-center tw:text-nowrap!">
-                        {{ item.item.homeTeam.name }} - {{ item.item.awayTeam.name }}
+                        {{ item.teamsLabel }}
                       </div>
                     </td>
                     <td>
@@ -379,7 +379,7 @@
                         dir="ltr"
                         class="tw:flex tw:justify-center tw:font-bold tw:tabular-nums tw:text-nowrap!"
                       >
-                        {{ item.item.homeScore }} - {{ item.item.awayScore }}
+                        {{ item.scoreLabel }}
                       </div>
                     </td>
                     <td>
@@ -391,7 +391,7 @@
                     </td>
                     <td>
                       <div class="tw:flex tw:justify-center tw:text-nowrap! tw:text-[12px]">
-                        {{ item.item.league.seriesName }} · {{ item.item.scheduledDate ?? "—" }}
+                        {{ item.league.seriesName }} · {{ item.scheduledDate ?? "—" }}
                       </div>
                     </td>
                     <td v-if="hasPermission('games.view')">
@@ -403,7 +403,7 @@
                               size="x-small"
                               variant="plain"
                               rounded="pill"
-                              @click="goToGame(item.item.gameId, item.item.leagueEditionId)"
+                              @click="goToGame(item.gameId, item.leagueEditionId)"
                             >
                               <icon-view
                                 class="tw:text-color-lighter tw:text-[21px]"
@@ -429,7 +429,6 @@
 import { useReportsStore } from "~/store/reports";
 import type {
   AdminScopeFilter,
-  SingleGameMatchRecord,
   SingleGamePlayerRecord,
 } from "~/store/reports/state";
 import { leagueStatusColor, leagueStatusLabel } from "~/utils/league/status";
@@ -526,39 +525,77 @@ const gameRecords = computed(() => {
     key: string;
     title: string;
     badge: string;
-    item: SingleGameMatchRecord | null;
-  }> = [
-    {
+    teamsLabel: string;
+    scoreLabel: string;
+    gameId: number;
+    leagueEditionId: number;
+    scheduledDate: string | null;
+    league: {
+      seriesId: number;
+      seriesName: string;
+      ageCategory: { id: number; name: string };
+      season: { id: number; name: string };
+    };
+  }> = [];
+
+  if (h.highestScoringGame) {
+    const g = h.highestScoringGame;
+    entries.push({
       key: "high",
       title: "پرگل‌ترین بازی",
-      badge: h.highestScoringGame
-        ? `مجموع ${h.highestScoringGame.totalPoints} امتیاز`
-        : "",
-      item: h.highestScoringGame,
-    },
-    {
+      badge: `مجموع ${g.totalPoints} امتیاز`,
+      teamsLabel: `${g.homeTeam.name} - ${g.awayTeam.name}`,
+      scoreLabel: `${g.homeScore} - ${g.awayScore}`,
+      gameId: g.gameId,
+      leagueEditionId: g.leagueEditionId,
+      scheduledDate: g.scheduledDate,
+      league: g.league,
+    });
+  }
+  if (h.closestGame) {
+    const g = h.closestGame;
+    entries.push({
       key: "close",
       title: "نزدیک‌ترین بازی",
-      badge: h.closestGame ? `اختلاف ${h.closestGame.margin}` : "",
-      item: h.closestGame,
-    },
-    {
+      badge: `اختلاف ${g.margin}`,
+      teamsLabel: `${g.homeTeam.name} - ${g.awayTeam.name}`,
+      scoreLabel: `${g.homeScore} - ${g.awayScore}`,
+      gameId: g.gameId,
+      leagueEditionId: g.leagueEditionId,
+      scheduledDate: g.scheduledDate,
+      league: g.league,
+    });
+  }
+  if (h.largestMarginGame) {
+    const g = h.largestMarginGame;
+    entries.push({
       key: "margin",
       title: "بیشترین اختلاف امتیاز",
-      badge: h.largestMarginGame ? `اختلاف ${h.largestMarginGame.margin}` : "",
-      item: h.largestMarginGame,
-    },
-  ];
-  return entries.filter(
-    (
-      e,
-    ): e is {
-      key: string;
-      title: string;
-      badge: string;
-      item: SingleGameMatchRecord;
-    } => e.item !== null,
-  );
+      badge: `اختلاف ${g.margin}`,
+      teamsLabel: `${g.homeTeam.name} - ${g.awayTeam.name}`,
+      scoreLabel: `${g.homeScore} - ${g.awayScore}`,
+      gameId: g.gameId,
+      leagueEditionId: g.leagueEditionId,
+      scheduledDate: g.scheduledDate,
+      league: g.league,
+    });
+  }
+  if (h.mostTeamRebounds) {
+    const t = h.mostTeamRebounds;
+    entries.push({
+      key: "teamReb",
+      title: "بیشترین ریباند تیمی",
+      badge: `مجموع ${t.value} ریباند`,
+      teamsLabel: `${t.team.name} مقابل ${t.opponent.name}`,
+      scoreLabel: `${t.teamScore ?? "—"} - ${t.opponentScore ?? "—"}`,
+      gameId: t.gameId,
+      leagueEditionId: t.leagueEditionId,
+      scheduledDate: t.scheduledDate,
+      league: t.league,
+    });
+  }
+
+  return entries;
 });
 
 const pagedEditions = computed(() => {

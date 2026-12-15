@@ -186,6 +186,7 @@
               <th>3PA</th>
               <th>FTM</th>
               <th>FTA</th>
+              <th>REB</th>
               <th>ORB</th>
               <th>DRB</th>
               <th>AST</th>
@@ -222,28 +223,34 @@
               <td class="tw:font-bold tw:tabular-nums">
                 {{ rowPoints(row) }}
               </td>
-              <td v-for="field in statFields" :key="field" class="tw:px-1!">
-                <input
-                  v-model.number="row[field]"
-                  type="number"
-                  min="0"
-                  max="200"
-                  :disabled="!editable"
-                  class="no-spinner tw:w-12 tw:px-1! tw:py-0.5! tw:text-center tw:rounded tw:border tw:border-gray-300 tw:dark:border-gray-600 tw:bg-transparent tw:tabular-nums"
-                />
-              </td>
+              <template v-for="field in statFields" :key="field">
+                <td v-if="field === 'orb'" class="tw:font-semibold tw:tabular-nums">
+                  {{ rowRebounds(row) }}
+                </td>
+                <td class="tw:px-1!">
+                  <input
+                    v-model.number="row[field]"
+                    type="number"
+                    min="0"
+                    max="200"
+                    :disabled="!editable"
+                    class="no-spinner tw:w-12 tw:px-1! tw:py-0.5! tw:text-center tw:rounded tw:border tw:border-gray-300 tw:dark:border-gray-600 tw:bg-transparent tw:tabular-nums"
+                  />
+                </td>
+              </template>
             </tr>
             <!-- Team Totals Row -->
             <tr class="tw:bg-gray-100/70 tw:dark:bg-gray-800/70 tw:font-bold">
               <td colspan="2">جمع کل تیم</td>
               <td class="tw:tabular-nums">{{ side.sumPoints }}</td>
-              <td
-                v-for="field in statFields"
-                :key="field"
-                class="tw:tabular-nums tw:px-1!"
-              >
-                {{ sumField(side.rows, field) }}
-              </td>
+              <template v-for="field in statFields" :key="field">
+                <td v-if="field === 'orb'" class="tw:tabular-nums">
+                  {{ side.sumRebounds }}
+                </td>
+                <td class="tw:tabular-nums tw:px-1!">
+                  {{ sumField(side.rows, field) }}
+                </td>
+              </template>
             </tr>
           </tbody>
         </v-table>
@@ -349,8 +356,14 @@ const editable = computed(
 const rowPoints = (r: any) =>
   2 * (Number(r.fg2m) || 0) + 3 * (Number(r.fg3m) || 0) + (Number(r.ftm) || 0);
 
+const rowRebounds = (r: any) =>
+  (Number(r.orb) || 0) + (Number(r.drb) || 0);
+
 const sumTeamPoints = (rows: any[]) =>
   rows.reduce((sum, r) => sum + rowPoints(r), 0);
+
+const sumTeamRebounds = (rows: any[]) =>
+  rows.reduce((sum, r) => sum + rowRebounds(r), 0);
 
 const sumField = (rows: any[], field: string) =>
   rows.reduce((sum, r) => sum + (Number(r[field]) || 0), 0);
@@ -382,6 +395,7 @@ const sides = computed(() => {
       logoUrl: g.homeTeam.team.logoUrl || defaultTeamLogo,
       officialScore: g.homeScore,
       sumPoints: sumTeamPoints(homeDraft.value),
+      sumRebounds: sumTeamRebounds(homeDraft.value),
       startersCount: countStarters(homeDraft.value),
       totals: props.scoresheet.teamStats?.home ?? null,
       rows: homeDraft.value,
@@ -392,6 +406,7 @@ const sides = computed(() => {
       logoUrl: g.awayTeam.team.logoUrl || defaultTeamLogo,
       officialScore: g.awayScore,
       sumPoints: sumTeamPoints(awayDraft.value),
+      sumRebounds: sumTeamRebounds(awayDraft.value),
       startersCount: countStarters(awayDraft.value),
       totals: props.scoresheet.teamStats?.away ?? null,
       rows: awayDraft.value,
