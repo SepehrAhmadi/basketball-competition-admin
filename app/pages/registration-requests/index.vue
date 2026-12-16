@@ -266,7 +266,6 @@
                   <v-chip
                     size="x-small"
                     variant="tonal"
-                    :color="item.edition?.remainingSlots === 0 ? 'error' : 'info'"
                   >
                     {{
                       item.edition?.maxTeams
@@ -307,7 +306,6 @@
                   <v-chip
                     size="x-small"
                     variant="tonal"
-                    :color="item.eligiblePlayersCount > 0 ? 'success' : 'warning'"
                   >
                     {{ item.eligiblePlayersCount ?? 0 }} از
                     {{ item.activeMembersCount ?? 0 }} عضو
@@ -346,12 +344,7 @@
                             >
                               <icon-danger
                                 v-if="hasWarningsOrLocks(item)"
-                                class="tw:text-[21px]"
-                                :class="
-                                  hasBlockerLock(item)
-                                    ? 'tw:text-red-500'
-                                    : 'tw:text-amber-500'
-                                "
+                                class="tw:text-color-lighter tw:text-[21px]"
                               />
                               <icon-info-circle
                                 v-else
@@ -468,7 +461,7 @@
                           aria-label="تایید درخواست"
                           @click="openApproveDialog(item)"
                         >
-                          <icon-check-circle class="tw:text-[21px] tw:text-green-600" />
+                          <icon-check-circle class="tw:text-color-lighter tw:text-[21px]" />
                         </v-btn>
                       </span>
                     </template>
@@ -499,7 +492,7 @@
                           aria-label="رد درخواست"
                           @click="openRejectDialog(item)"
                         >
-                          <icon-close-circle class="tw:text-[21px] tw:text-red-500" />
+                          <icon-close-circle class="tw:text-color-lighter tw:text-[21px]" />
                         </v-btn>
                       </span>
                     </template>
@@ -537,101 +530,122 @@
     </v-row>
 
     <!-- ── Approve Confirm Dialog ── -->
-    <v-dialog v-model="approveDialogOpen" max-width="460">
-      <v-card dir="rtl" class="tw:rounded-xl! tw:p-4!">
-        <div class="tw:flex tw:items-center tw:gap-2 tw:text-[15px] tw:font-bold">
-          <icon-check-circle class="tw:text-[22px] tw:text-green-600" />
-          <span>تایید درخواست ثبت‌نام</span>
-        </div>
+    <v-dialog v-model="approveDialogOpen" max-width="460" dir="rtl" class="blur-dialog">
+      <v-card rounded="lg">
+        <v-card-title class="tw:bg-secondary-dark tw:dark:bg-primary-dark! tw:mb-3!">
+          <div class="tw:flex tw:justify-between tw:items-center">
+            <div class="tw:invisible">
+              <v-btn icon variant="plain" size="x-small" @click="approveDialogOpen = false">
+                <icon-close class="tw:text-[18px] tw:text-white!" />
+              </v-btn>
+            </div>
+            <div class="tw:text-[14px]! tw:text-white">تایید درخواست ثبت‌نام</div>
+            <div>
+              <v-btn icon variant="plain" size="x-small" @click="approveDialogOpen = false">
+                <icon-close class="tw:text-[18px] tw:text-white!" />
+              </v-btn>
+            </div>
+          </div>
+        </v-card-title>
 
-        <div class="tw:text-[13px] tw:text-color-lighter tw:mt-3!">
-          آیا از تایید ثبت‌نام تیم
-          <strong class="tw:text-color-reverse">{{ actionTarget?.team?.name }}</strong>
-          در دوره
-          <strong class="tw:text-color-reverse">{{ actionTarget?.edition?.series?.name }}</strong>
-          مطمئن هستید؟
-        </div>
+        <v-card-text class="tw:text-[15px]! tw:text-center!">
+          <div>
+            آیا از تایید ثبت‌نام تیم «<span class="tw:font-bold">{{ actionTarget?.team?.name }}</span>» در دوره «<span class="tw:font-bold">{{ actionTarget?.edition?.series?.name }}</span>» مطمئن هستید؟
+          </div>
 
-        <div
-          v-if="(actionTarget?.issues?.length ?? 0) > 0"
-          class="tw:flex tw:flex-wrap tw:gap-1.5 tw:mt-3!"
-        >
-          <AdvisoryChip
-            v-for="issue in actionTarget?.issues ?? []"
-            :key="issue.code"
-            :advisory="issue"
-          />
-        </div>
+          <div
+            v-if="(actionTarget?.issues?.length ?? 0) > 0"
+            class="tw:flex tw:flex-wrap tw:justify-center tw:gap-1.5 tw:mt-3!"
+          >
+            <AdvisoryChip
+              v-for="issue in actionTarget?.issues ?? []"
+              :key="issue.code"
+              :advisory="issue"
+            />
+          </div>
+        </v-card-text>
 
-        <div class="tw:flex tw:justify-end tw:gap-2 tw:mt-5!">
+        <v-card-actions class="tw:justify-end!">
           <v-btn
-            variant="outlined"
-            size="small"
+            variant="text"
+            class="tw:text-[12px]!"
             :disabled="requestStore.actionLoadingId !== null"
             @click="approveDialogOpen = false"
           >
             انصراف
           </v-btn>
           <v-btn
-            color="success"
-            variant="flat"
-            size="small"
+            class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
             :loading="requestStore.actionLoadingId === actionTarget?.id"
+            :disabled="requestStore.actionLoadingId !== null"
             @click="confirmApprove"
           >
-            تایید نهایی
+            <icon-check class="tw:text-[18px]" />
+            <span class="tw:mr-1! tw:text-[12px]! tw:px-2!">تایید نهایی</span>
           </v-btn>
-        </div>
+        </v-card-actions>
       </v-card>
     </v-dialog>
 
     <!-- ── Reject Dialog ── -->
-    <v-dialog v-model="rejectDialogOpen" max-width="480">
-      <v-card dir="rtl" class="tw:rounded-xl! tw:p-4!">
-        <div class="tw:flex tw:items-center tw:gap-2 tw:text-[15px] tw:font-bold">
-          <icon-close-circle class="tw:text-[22px] tw:text-red-500" />
-          <span>رد درخواست ثبت‌نام</span>
-        </div>
+    <v-dialog v-model="rejectDialogOpen" max-width="480" dir="rtl" class="blur-dialog">
+      <v-card rounded="lg">
+        <v-card-title class="tw:bg-secondary-dark tw:dark:bg-primary-dark! tw:mb-3!">
+          <div class="tw:flex tw:justify-between tw:items-center">
+            <div class="tw:invisible">
+              <v-btn icon variant="plain" size="x-small" @click="rejectDialogOpen = false">
+                <icon-close class="tw:text-[18px] tw:text-white!" />
+              </v-btn>
+            </div>
+            <div class="tw:text-[14px]! tw:text-white">رد درخواست ثبت‌نام</div>
+            <div>
+              <v-btn icon variant="plain" size="x-small" @click="rejectDialogOpen = false">
+                <icon-close class="tw:text-[18px] tw:text-white!" />
+              </v-btn>
+            </div>
+          </div>
+        </v-card-title>
 
-        <div class="tw:text-[13px] tw:text-color-lighter tw:mt-3!">
-          تیم: <strong class="tw:text-color-reverse">{{ actionTarget?.team?.name }}</strong>
-          — دوره: <strong class="tw:text-color-reverse">{{ actionTarget?.edition?.series?.name }}</strong>
-        </div>
+        <v-card-text>
+          <div class="tw:text-[14px] tw:text-center!">
+            آیا از رد درخواست تیم «<span class="tw:font-bold">{{ actionTarget?.team?.name }}</span>» در دوره «<span class="tw:font-bold">{{ actionTarget?.edition?.series?.name }}</span>» مطمئن هستید؟
+          </div>
 
-        <v-textarea
-          v-model="rejectReason"
-          variant="outlined"
-          density="compact"
-          rows="3"
-          hide-details
-          dir="rtl"
-          class="tw:mt-3!"
-          placeholder="مثال: رده سنی بازیکنان تیم با این دوره مطابقت ندارد."
-        >
-          <template #label>
-            <span class="tw:text-[12px]">دلیل رد درخواست (اختیاری)</span>
-          </template>
-        </v-textarea>
-
-        <div class="tw:flex tw:justify-end tw:gap-2 tw:mt-5!">
-          <v-btn
+          <v-textarea
+            v-model="rejectReason"
             variant="outlined"
-            size="small"
+            density="compact"
+            rows="3"
+            hide-details
+            dir="rtl"
+            class="tw:mt-4!"
+            placeholder="مثال: رده سنی بازیکنان تیم با این دوره مطابقت ندارد."
+          >
+            <template #label>
+              <span class="tw:text-[12px]">دلیل رد درخواست (اختیاری)</span>
+            </template>
+          </v-textarea>
+        </v-card-text>
+
+        <v-card-actions class="tw:justify-end!">
+          <v-btn
+            variant="text"
+            class="tw:text-[12px]!"
             :disabled="requestStore.actionLoadingId !== null"
             @click="rejectDialogOpen = false"
           >
             انصراف
           </v-btn>
           <v-btn
-            color="error"
-            variant="flat"
-            size="small"
+            class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
             :loading="requestStore.actionLoadingId === actionTarget?.id"
+            :disabled="requestStore.actionLoadingId !== null"
             @click="confirmReject"
           >
-            ثبت رد درخواست
+            <icon-close class="tw:text-[18px]" />
+            <span class="tw:mr-1! tw:text-[12px]! tw:px-2!">ثبت رد درخواست</span>
           </v-btn>
-        </div>
+        </v-card-actions>
       </v-card>
     </v-dialog>
   </div>
