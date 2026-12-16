@@ -16,14 +16,25 @@
     </v-row>
     <v-row v-else>
       <v-col>
-        <!-- ── toolbar ── -->
-        <v-row>
-          <v-col cols="12" lg="11">
-            <v-row>
-              <v-col cols="12" md="4" lg="2" xl="1">
-                <TablePageSize v-model="pageSize" />
-              </v-col>
-              <v-col cols="12" md="4" lg="3" xl="3">
+        <!-- ── Top Bar ── -->
+        <div class="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:mb-3!">
+          <v-btn
+            v-if="hasPermission('users.create')"
+            class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
+            @click="openCreateDialog"
+          >
+            <icon-plus class="tw:text-[20px]" />
+            <span class="tw:mr-1!">افزودن کاربر</span>
+          </v-btn>
+          <span v-else />
+          <BackBtn />
+        </div>
+
+        <!-- ── Filters Card ── -->
+        <v-card class="tw:rounded-xl! tw:mb-4!">
+          <v-card-text>
+            <v-row dense align="center" justify="space-between">
+              <v-col cols="12" md="6">
                 <v-text-field v-model="query" variant="outlined" density="compact" hide-details dir="rtl"
                   @update:model-value="onSearchChange">
                   <template #label>
@@ -34,6 +45,13 @@
                   </template>
                 </v-text-field>
               </v-col>
+
+              <v-col cols="6" sm="4" md="2" xl="1">
+                <TablePageSize v-model="pageSize" />
+              </v-col>
+            </v-row>
+
+            <v-row dense align="center" class="tw:mt-2!">
               <v-col cols="6" md="3" lg="2" xl="2">
                 <v-select v-model="selectedRole" :items="dropdownStore.roles" item-title="label" item-value="value"
                   variant="outlined" density="compact" hide-details clearable dir="rtl"
@@ -51,18 +69,9 @@
                   </template>
                 </v-select>
               </v-col>
-              <v-col cols="12" md="2">
-                <v-btn v-if="hasPermission('users.create')" class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!" @click="openCreateDialog">
-                  <icon-plus class="tw:text-[20px]" />
-                  <span class="tw:mr-1!">افزودن کاربر</span>
-                </v-btn>
-              </v-col>
             </v-row>
-          </v-col>
-          <v-col cols="12" lg="1" class="tw:justify-end! tw:hidden tw:md:flex">
-            <BackBtn />
-          </v-col>
-        </v-row>
+          </v-card-text>
+        </v-card>
 
         <!-- ─── Table ── -->
         <v-row>

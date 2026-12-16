@@ -2,18 +2,21 @@
   <div dir="rtl">
     <v-row>
       <v-col>
+        <!-- ── Top Bar ── -->
+        <div class="tw:flex tw:justify-end tw:mb-3!">
+          <BackBtn />
+        </div>
+
         <!-- ── Toolbar card ── -->
         <v-card class="tw:rounded-xl! tw:mb-4!">
           <v-card-text>
-            <v-row align="center">
-              <v-col cols="12" sm="4" md="2" lg="1">
-                <BackBtn class="tw:w-full!" />
-              </v-col>
-
-              <v-col cols="6" sm="4" md="2" lg="1">
+            <v-row dense align="center" justify="end">
+              <v-col cols="6" sm="4" md="2" xl="1">
                 <TablePageSize v-model="pageSize" />
               </v-col>
+            </v-row>
 
+            <v-row dense align="center" class="tw:mt-2!">
               <v-col cols="6" sm="4" md="3" lg="2">
                 <v-select
                   v-model="filterMode"
@@ -78,7 +81,7 @@
                 </div>
               </v-col>
 
-              <v-col cols="12" md="12" lg="4" class="tw:flex tw:items-center tw:justify-end tw:gap-2">
+              <v-col cols="12" md="12" lg="6" class="tw:flex tw:items-center tw:justify-end tw:gap-2">
                 <v-btn
                   v-if="hasActiveFilters"
                   variant="outlined"

@@ -23,12 +23,8 @@
           show-dates
           @change="onFilterResetPage"
         >
-          <template #prepend>
-            <v-col cols="6" sm="2" md="1">
-              <TablePageSize v-model="pageSize" />
-            </v-col>
-
-            <v-col cols="12" sm="4" md="3">
+          <template #search>
+            <v-col cols="12" md="6">
               <v-text-field
                 v-model="search"
                 variant="outlined"
@@ -45,6 +41,12 @@
                   <icon-magnify class="tw:text-[18px] tw:text-color-lighter" />
                 </template>
               </v-text-field>
+            </v-col>
+          </template>
+
+          <template #page-size>
+            <v-col cols="6" sm="4" md="2" xl="1">
+              <TablePageSize v-model="pageSize" />
             </v-col>
           </template>
 

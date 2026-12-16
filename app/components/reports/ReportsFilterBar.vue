@@ -1,13 +1,29 @@
 <template>
-  <v-card
-    class="tw:rounded-xl! tw:bg-white! tw:dark:bg-primary-dark! tw:mb-4!"
-  >
-    <v-card-text class="tw:p-4!">
-      <!-- Primary single-row toolbar -->
-      <v-row dense align="center">
-        <v-col cols="12" lg="10" xl="11">
-          <v-row dense align="center">
-            <slot name="prepend" />
+  <div>
+    <div class="tw:flex tw:justify-end tw:mb-3!">
+      <BackBtn />
+    </div>
+
+    <v-card
+      class="tw:rounded-xl! tw:bg-white! tw:dark:bg-primary-dark! tw:mb-4!"
+    >
+      <v-card-text class="tw:p-4!">
+        <v-row
+          v-if="$slots.search || $slots['page-size']"
+          dense
+          align="center"
+          justify="space-between"
+          class="tw:mb-2!"
+        >
+          <slot name="search" />
+          <slot name="page-size" />
+        </v-row>
+
+        <!-- Primary single-row toolbar -->
+        <v-row dense align="center">
+          <v-col cols="12">
+            <v-row dense align="center">
+              <slot name="prepend" />
 
             <v-col cols="6" sm="4" md="2">
               <v-select
@@ -99,15 +115,6 @@
               </v-tooltip>
             </v-col>
           </v-row>
-        </v-col>
-
-        <v-col
-          cols="12"
-          lg="2"
-          xl="1"
-          class="tw:justify-end! tw:hidden tw:md:flex"
-        >
-          <BackBtn />
         </v-col>
       </v-row>
 
@@ -242,6 +249,7 @@
       </v-expand-transition>
     </v-card-text>
   </v-card>
+  </div>
 </template>
 
 <script setup lang="ts">
