@@ -115,9 +115,26 @@
                   <transition name="slide-text">
                     <div
                       v-if="!rail"
-                      class="tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:transition tw:duration-150 tw:text-[13px] tw:text-nowrap"
+                      class="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:w-full tw:min-w-0"
                     >
-                      {{ subItem.title }}
+                      <span
+                        class="tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:transition tw:duration-150 tw:text-[13px] tw:text-nowrap tw:truncate"
+                      >
+                        {{ subItem.title }}
+                      </span>
+                      <span
+                        v-if="
+                          subItem.id === 'registration-requests' &&
+                          registrationRequestStore.pendingCount > 0
+                        "
+                        class="tw:px-1.5! tw:py-0.5! tw:rounded-full tw:bg-red-500 tw:text-white tw:text-[10px] tw:font-bold tw:leading-none tw:shrink-0"
+                      >
+                        {{
+                          registrationRequestStore.pendingCount > 99
+                            ? "99+"
+                            : registrationRequestStore.pendingCount
+                        }}
+                      </span>
                     </div>
                   </transition>
                 </div>
@@ -140,6 +157,7 @@ import usersIcon from "../icon/users.vue";
 import layerIcon from "../icon/layer.vue";
 import cupIcon from "../icon/cup.vue";
 import chartIcon from "../icon/chart.vue";
+import { useRegistrationRequestStore } from "~/store/registrationRequest";
 
 const isDesktop = ref(false);
 const drawer = ref(true);
@@ -163,6 +181,7 @@ const router = useRouter();
 
 // ─── Permissions ──
 const { hasPermission } = usePermission();
+const registrationRequestStore = useRegistrationRequestStore();
 
 interface SubItem {
   id: string;
@@ -223,6 +242,7 @@ const menuItems = computed(() => {
       subItems: [
         { id: "league-series", title: "مدیریت لیگ‌ها", routeName: "league-series", permission: "league-series.view" },
         { id: "league-editions", title: "مدیریت دوره‌های لیگ", routeName: "leagues", permission: "leagues.view" },
+        { id: "registration-requests", title: "درخواست‌های ثبت‌نام", routeName: "registration-requests", permission: "league-registrations.view" },
       ],
     },
     {
@@ -351,6 +371,9 @@ watch(
 onMounted(() => {
   window.addEventListener("resize", updateIsDesktop);
   updateIsDesktop();
+  if (hasPermission("league-registrations.view")) {
+    registrationRequestStore.getSummary();
+  }
 });
 
 onBeforeUnmount(() => {

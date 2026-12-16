@@ -312,6 +312,11 @@ export function useLeagueActions(state: StateType) {
     total: number;
     page: number;
     pageSize: number;
+    playersCount: number;
+    minPlayersPerTeam: number | null;
+    maxPlayersPerTeam: number | null;
+    issues: any[];
+    addPlayersLock: any;
     rosterLock: any;
   }> => {
     const axios = useApi();
@@ -328,6 +333,11 @@ export function useLeagueActions(state: StateType) {
           total: data.total ?? 0,
           page: data.page ?? 1,
           pageSize: data.pageSize ?? 20,
+          playersCount: data.playersCount ?? 0,
+          minPlayersPerTeam: data.minPlayersPerTeam ?? null,
+          maxPlayersPerTeam: data.maxPlayersPerTeam ?? null,
+          issues: data.issues ?? [],
+          addPlayersLock: data.addPlayersLock ?? null,
           rosterLock: data.rosterLock ?? null,
         };
       })
@@ -342,7 +352,15 @@ export function useLeagueActions(state: StateType) {
   const getLeagueMembers = (
     leagueId: number | string,
     leagueTeamId: number,
-  ): Promise<{ items: any[]; rosterLock: any }> => {
+  ): Promise<{
+    items: any[];
+    playersCount: number;
+    minPlayersPerTeam: number | null;
+    maxPlayersPerTeam: number | null;
+    issues: any[];
+    addPlayersLock: any;
+    rosterLock: any;
+  }> => {
     const axios = useApi();
 
     return axios
@@ -353,6 +371,11 @@ export function useLeagueActions(state: StateType) {
         const data = res.data.data;
         return {
           items: data.items ?? [],
+          playersCount: data.playersCount ?? 0,
+          minPlayersPerTeam: data.minPlayersPerTeam ?? null,
+          maxPlayersPerTeam: data.maxPlayersPerTeam ?? null,
+          issues: data.issues ?? [],
+          addPlayersLock: data.addPlayersLock ?? null,
           rosterLock: data.rosterLock ?? null,
         };
       })

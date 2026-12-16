@@ -42,7 +42,34 @@
               </v-chip>
             </div>
             <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-2 tw:text-[11px] tw:text-color-lighter tw:mt-0.5">
-              <span>{{ leagueStore.leagueTeamMeta?.total ?? 0 }} تیم ثبت‌شده</span>
+              <span>
+                {{
+                  editionInfo?.maxTeams
+                    ? `${leagueStore.leagueTeamMeta?.total ?? 0} از ${editionInfo.maxTeams} تیم ثبت‌شده`
+                    : `${leagueStore.leagueTeamMeta?.total ?? 0} تیم ثبت‌شده`
+                }}
+              </span>
+              <v-chip
+                v-if="editionInfo?.isFull"
+                size="x-small"
+                color="error"
+                variant="tonal"
+              >
+                تکمیل ظرفیت
+              </v-chip>
+              <template v-if="editionInfo?.minPlayersPerTeam || editionInfo?.maxPlayersPerTeam">
+                <span>|</span>
+                <span>
+                  بازیکن مجاز:
+                  {{
+                    editionInfo.minPlayersPerTeam && editionInfo.maxPlayersPerTeam
+                      ? `${editionInfo.minPlayersPerTeam} تا ${editionInfo.maxPlayersPerTeam}`
+                      : editionInfo.minPlayersPerTeam
+                        ? `حداقل ${editionInfo.minPlayersPerTeam}`
+                        : `حداکثر ${editionInfo.maxPlayersPerTeam}`
+                  }}
+                </span>
+              </template>
               <template v-if="editionInfo?.season?.name">
                 <span>|</span>
                 <span>فصل: {{ editionInfo.season.name }}</span>
@@ -224,6 +251,12 @@
                   }}
                   عضو
                 </span>
+                <span
+                  v-if="mode === 'list'"
+                  class="tw:text-color-lighter tw:text-[12px]"
+                >
+                  ({{ item.playersCount ?? 0 }} بازیکن)
+                </span>
                 <v-chip
                   v-if="mode === 'add' && item.team?.ageCategory?.name"
                   size="x-small"
@@ -249,6 +282,16 @@
                 >
                   غیرفعال
                 </v-chip>
+              </div>
+              <div
+                v-if="mode === 'list' && (item.issues?.length ?? 0) > 0"
+                class="tw:flex tw:flex-wrap tw:items-center tw:justify-center tw:gap-1 tw:mt-1.5!"
+              >
+                <AdvisoryChip
+                  v-for="issue in item.issues ?? []"
+                  :key="issue.code"
+                  :advisory="issue"
+                />
               </div>
 
               <div
@@ -493,6 +536,39 @@
           >
             {{ rosterLock.message }}
           </v-alert>
+          <v-alert
+            v-else-if="addPlayersLock"
+            type="warning"
+            variant="tonal"
+            density="compact"
+            class="tw:text-[12px]! tw:mb-3!"
+          >
+            {{ addPlayersLock.message }}
+          </v-alert>
+
+          <div
+            class="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:mb-3! tw:p-2! tw:rounded-lg tw:bg-black/5 tw:dark:bg-white/5 tw:text-[12px]"
+          >
+            <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+              <span>
+                بازیکنان انتخاب‌شده:
+                <strong>{{ rosterPlayersCount }}</strong>
+                <template v-if="rosterMaxPlayers !== null">
+                  از {{ rosterMaxPlayers }}
+                </template>
+              </span>
+              <span v-if="rosterMinPlayers !== null" class="tw:text-color-lighter">
+                (حداقل مجاز: {{ rosterMinPlayers }})
+              </span>
+            </div>
+            <div v-if="rosterIssues.length > 0" class="tw:flex tw:flex-wrap tw:gap-1">
+              <AdvisoryChip
+                v-for="issue in rosterIssues"
+                :key="issue.code"
+                :advisory="issue"
+              />
+            </div>
+          </div>
 
           <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:mb-3!">
             <v-text-field
@@ -624,6 +700,7 @@
                 <span class="tw:text-xs tw:p-2">
                   {{
                     rosterLock?.message ??
+                    (!person.selected && person.role !== "COACH" ? addPlayersLock?.message : null) ??
                     (person.selected ? "حذف از ترکیب" : "افزودن به ترکیب")
                   }}
                 </span>
@@ -819,6 +896,11 @@ const onConfirm = async () => {
 const rosterOpen = ref<boolean>(false);
 const rosterTarget = ref<any>(null);
 const rosterLock = ref<any>(null);
+const addPlayersLock = ref<any>(null);
+const rosterPlayersCount = ref<number>(0);
+const rosterMinPlayers = ref<number | null>(null);
+const rosterMaxPlayers = ref<number | null>(null);
+const rosterIssues = ref<any[]>([]);
 const rosterSearch = ref<string>("");
 const rosterRole = ref<string | null>(null);
 const rosterPage = ref<number>(1);
@@ -831,6 +913,7 @@ const busyId = ref<number | null>(null);
 const isLocked = (person: any): boolean => {
   if (rosterLock.value) return true;
   if (person.selected) return !hasPermission("league-roster.delete");
+  if (person.role !== "COACH" && addPlayersLock.value) return true;
   return !person.eligible || !hasPermission("league-roster.create");
 };
 
@@ -851,6 +934,11 @@ const loadRoster = async () => {
     people.value = res.items;
     rosterTotal.value = res.total;
     rosterLock.value = res.rosterLock;
+    addPlayersLock.value = res.addPlayersLock ?? null;
+    rosterPlayersCount.value = res.playersCount ?? 0;
+    rosterMinPlayers.value = res.minPlayersPerTeam ?? null;
+    rosterMaxPlayers.value = res.maxPlayersPerTeam ?? null;
+    rosterIssues.value = res.issues ?? [];
   } catch {
     people.value = [];
   } finally {
@@ -892,8 +980,7 @@ const toggle = async (person: any) => {
         memberId,
       );
       if (!ok) return;
-      person.selected = false;
-      person.leagueTeamMemberId = null;
+      await loadRoster();
     } else {
       const created = await leagueStore.addRosterMembers(
         leagueId.value,
@@ -901,15 +988,7 @@ const toggle = async (person: any) => {
         [tsmId],
       );
       if (!created) return;
-      person.selected = true;
-      const matched = Array.isArray(created)
-        ? created.find((m: any) => m.teamSeasonMemberId === tsmId)
-        : null;
-      if (matched?.id) {
-        person.leagueTeamMemberId = matched.id;
-      } else {
-        await loadRoster();
-      }
+      await loadRoster();
     }
     loadLeagueTeams();
   } finally {
@@ -920,6 +999,11 @@ const toggle = async (person: any) => {
 const openRoster = (item: any) => {
   rosterTarget.value = item;
   rosterLock.value = null;
+  addPlayersLock.value = null;
+  rosterPlayersCount.value = 0;
+  rosterMinPlayers.value = null;
+  rosterMaxPlayers.value = null;
+  rosterIssues.value = [];
   rosterSearch.value = "";
   rosterRole.value = null;
   rosterPage.value = 1;

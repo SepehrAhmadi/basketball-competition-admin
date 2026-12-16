@@ -180,14 +180,31 @@
                     <div class="tw:text-[15px]! tw:font-bold! tw:truncate">
                       {{ item.series?.name ?? "—" }}
                     </div>
-                    <v-chip
-                      size="x-small"
-                      variant="tonal"
-                      :color="leagueStatusColor(item.status)"
-                      class="tw:shrink-0!"
-                    >
-                      {{ leagueStatusLabel(item.status, leagueStatusItems) }}
-                    </v-chip>
+                    <div class="tw:flex tw:items-center tw:gap-1 tw:shrink-0!">
+                      <v-chip
+                        v-if="item.isFull"
+                        size="x-small"
+                        variant="tonal"
+                        color="error"
+                      >
+                        تکمیل ظرفیت
+                      </v-chip>
+                      <v-chip
+                        v-if="item.registrationMode === 'APPROVAL_REQUIRED'"
+                        size="x-small"
+                        variant="tonal"
+                        color="warning"
+                      >
+                        نیازمند تایید
+                      </v-chip>
+                      <v-chip
+                        size="x-small"
+                        variant="tonal"
+                        :color="leagueStatusColor(item.status)"
+                      >
+                        {{ leagueStatusLabel(item.status, leagueStatusItems) }}
+                      </v-chip>
+                    </div>
                   </div>
 
                   <div
@@ -208,7 +225,11 @@
                 <div
                   class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]!"
                 >
-                 {{ item.teamsCount ?? 0 }} تیم
+                  {{
+                    item.maxTeams
+                      ? `${item.teamsCount ?? 0} از ${item.maxTeams} تیم`
+                      : `${item.teamsCount ?? 0} تیم`
+                  }}
                 </div>
                   </div>
                 </div>
@@ -234,6 +255,19 @@
                 <template v-if="item.minBirthDate">
                   <span>|</span>
                   <span>حداقل تاریخ تولد: {{ item.minBirthDate }}</span>
+                </template>
+                <template v-if="item.minPlayersPerTeam || item.maxPlayersPerTeam">
+                  <span>|</span>
+                  <span>
+                    بازیکن:
+                    {{
+                      item.minPlayersPerTeam && item.maxPlayersPerTeam
+                        ? `${item.minPlayersPerTeam} تا ${item.maxPlayersPerTeam}`
+                        : item.minPlayersPerTeam
+                          ? `حداقل ${item.minPlayersPerTeam}`
+                          : `حداکثر ${item.maxPlayersPerTeam}`
+                    }}
+                  </span>
                 </template>
                 <template v-if="item.format">
                   <span>|</span>
@@ -269,6 +303,35 @@
                       </v-btn>
                     </template>
                     <span class="tw:text-xs tw:p-2">مدیریت تیم‌ها</span>
+                  </v-tooltip>
+
+                  <v-tooltip
+                    v-if="hasPermission('league-registrations.view')"
+                    location="top"
+                  >
+                    <template #activator="{ props }">
+                      <v-btn
+                        v-bind="props"
+                        size="small"
+                        variant="text"
+                        rounded="0"
+                        class="tw:min-w-2! tw:relative!"
+                        @click="
+                          navigateTo(
+                            `/registration-requests?editionId=${item.id}&seriesId=${item.series?.id ?? ''}&seasonId=${item.season?.id ?? ''}&status=PENDING`,
+                          )
+                        "
+                      >
+                        <icon-clipboard class="tw:text-[16px]" />
+                        <span
+                          v-if="(item.pendingRequestsCount ?? 0) > 0"
+                          class="tw:mr-1! tw:px-1.5! tw:py-0.5! tw:rounded-full tw:bg-red-500 tw:text-white tw:text-[10px] tw:font-bold tw:leading-none"
+                        >
+                          {{ item.pendingRequestsCount }}
+                        </span>
+                      </v-btn>
+                    </template>
+                    <span class="tw:text-xs tw:p-2">مدیریت درخواست‌های ثبت‌نام</span>
                   </v-tooltip>
 
                   <v-tooltip
@@ -617,6 +680,85 @@
                   color="#1d202e"
                   clearable
                 />
+              </div>
+
+              <v-tooltip
+                location="top"
+                :disabled="!editingId || !editingRegistrationModeLock"
+              >
+                <template #activator="{ props }">
+                  <div v-bind="props" class="tw:mt-4!">
+                    <v-select
+                      v-model="form.registrationMode"
+                      :items="registrationModeOptions"
+                      item-title="label"
+                      item-value="value"
+                      variant="outlined"
+                      density="compact"
+                      hide-details
+                      dir="rtl"
+                      :disabled="Boolean(editingId && editingRegistrationModeLock)"
+                    >
+                      <template #label>
+                        <span class="tw:text-[12px]">نحوه ثبت‌نام</span>
+                      </template>
+                    </v-select>
+                  </div>
+                </template>
+                <span class="tw:text-xs tw:p-2">{{
+                  editingRegistrationModeLock?.message
+                }}</span>
+              </v-tooltip>
+
+              <v-text-field
+                v-model="form.maxTeams"
+                type="number"
+                :min="2"
+                variant="outlined"
+                density="compact"
+                hide-details
+                clearable
+                dir="rtl"
+                class="tw:mt-4!"
+                placeholder="نامحدود"
+              >
+                <template #label>
+                  <span class="tw:text-[12px]">ظرفیت دوره (حداکثر تیم)</span>
+                </template>
+              </v-text-field>
+
+              <div class="tw:grid tw:grid-cols-2 tw:gap-2 tw:mt-4!">
+                <v-text-field
+                  v-model="form.minPlayersPerTeam"
+                  type="number"
+                  :min="1"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  clearable
+                  dir="rtl"
+                  placeholder="پیش‌فرض ۱"
+                >
+                  <template #label>
+                    <span class="tw:text-[12px]">حداقل بازیکن</span>
+                  </template>
+                </v-text-field>
+
+                <v-text-field
+                  v-model="form.maxPlayersPerTeam"
+                  type="number"
+                  :min="1"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  clearable
+                  dir="rtl"
+                  placeholder="نامحدود"
+                >
+                  <template #label>
+                    <span class="tw:text-[12px]">حداکثر بازیکن</span>
+                  </template>
+                </v-text-field>
               </div>
 
               <v-textarea
@@ -1161,6 +1303,19 @@ const formRef = ref<any>(null);
 const cutoffPreview = ref<any>(null);
 const showCutoffMissing = ref(false);
 
+const editingRegistrationModeLock = ref<any>(null);
+
+const registrationModeOptions = [
+  { label: "نیازمند تایید ادمین", value: "APPROVAL_REQUIRED" },
+  { label: "ثبت‌نام آزاد", value: "OPEN" },
+];
+
+const parseOptionalPositiveInt = (val: unknown): number | null => {
+  if (val === "" || val === null || val === undefined) return null;
+  const num = Number(val);
+  return Number.isFinite(num) ? num : NaN;
+};
+
 const defaultForm = () => ({
   ageCategoryId: null as number | null,
   seriesId: null as number | null,
@@ -1168,6 +1323,10 @@ const defaultForm = () => ({
   startDate: "",
   endDate: "",
   rosterDeadline: "",
+  registrationMode: "APPROVAL_REQUIRED" as "OPEN" | "APPROVAL_REQUIRED",
+  maxTeams: null as number | string | null,
+  minPlayersPerTeam: null as number | string | null,
+  maxPlayersPerTeam: null as number | string | null,
   description: "",
 });
 
@@ -1357,6 +1516,7 @@ const onSeriesMenuOpen = (isOpen: boolean) => {
 
 const openCreateMode = () => {
   editingId.value = null;
+  editingRegistrationModeLock.value = null;
   activeSideTab.value = "league";
   resetFormatForm();
   cutoffPreview.value = null;
@@ -1370,6 +1530,7 @@ const openEdit = (id: number) => {
   if (loadingEditId.value !== null || handlerStore.loadingBtn) return;
   loadingEditId.value = id;
   editingId.value = id;
+  editingRegistrationModeLock.value = null;
   activeSideTab.value = "league";
   resetFormatForm();
   leagueStore
@@ -1382,7 +1543,12 @@ const openEdit = (id: number) => {
       form.startDate = detail.startDate || "";
       form.endDate = detail.endDate || "";
       form.rosterDeadline = detail.rosterDeadline || "";
+      form.registrationMode = detail.registrationMode ?? "OPEN";
+      form.maxTeams = detail.maxTeams ?? null;
+      form.minPlayersPerTeam = detail.minPlayersPerTeam ?? null;
+      form.maxPlayersPerTeam = detail.maxPlayersPerTeam ?? null;
       form.description = detail.description || "";
+      editingRegistrationModeLock.value = detail.registrationModeLock ?? null;
     })
     .finally(() => {
       loadingEditId.value = null;
@@ -1396,16 +1562,53 @@ const onFormSubmit = () => {
       handlerStore.setError("تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.");
       return;
     }
+
+    const maxTeams = parseOptionalPositiveInt(form.maxTeams);
+    if (maxTeams !== null && (!Number.isInteger(maxTeams) || maxTeams < 2)) {
+      handlerStore.setError("ظرفیت دوره (حداکثر تیم) باید حداقل ۲ تیم باشد.");
+      return;
+    }
+
+    const minPlayersPerTeam = parseOptionalPositiveInt(form.minPlayersPerTeam);
+    if (
+      minPlayersPerTeam !== null &&
+      (!Number.isInteger(minPlayersPerTeam) || minPlayersPerTeam < 1)
+    ) {
+      handlerStore.setError("حداقل تعداد بازیکن باید حداقل ۱ باشد.");
+      return;
+    }
+
+    const maxPlayersPerTeam = parseOptionalPositiveInt(form.maxPlayersPerTeam);
+    if (
+      maxPlayersPerTeam !== null &&
+      (!Number.isInteger(maxPlayersPerTeam) || maxPlayersPerTeam < 1)
+    ) {
+      handlerStore.setError("حداکثر تعداد بازیکن باید حداقل ۱ باشد.");
+      return;
+    }
+
+    if (maxPlayersPerTeam !== null && maxPlayersPerTeam < (minPlayersPerTeam ?? 1)) {
+      handlerStore.setError("حداکثر تعداد بازیکن نمی‌تواند کمتر از حداقل بازیکن باشد.");
+      return;
+    }
+
     if (editingId.value) {
-      const payload = {
+      const payload: Record<string, any> = {
         startDate: form.startDate || null,
         endDate: form.endDate || null,
         rosterDeadline: form.rosterDeadline || null,
+        maxTeams,
+        minPlayersPerTeam,
+        maxPlayersPerTeam,
         description: form.description || null,
       };
+      if (!editingRegistrationModeLock.value) {
+        payload.registrationMode = form.registrationMode;
+      }
       leagueStore.updateLeague(editingId.value, payload).then((success) => {
         if (!success) return;
         editingId.value = null;
+        editingRegistrationModeLock.value = null;
         activeSideTab.value = "league";
         resetFormatForm();
         Object.assign(form, defaultForm());
@@ -1422,10 +1625,15 @@ const onFormSubmit = () => {
         startDate: form.startDate || null,
         endDate: form.endDate || null,
         rosterDeadline: form.rosterDeadline || null,
+        registrationMode: form.registrationMode,
+        maxTeams,
+        minPlayersPerTeam,
+        maxPlayersPerTeam,
         description: form.description || null,
       };
       leagueStore.createLeague(payload).then((success) => {
         if (!success) return;
+        editingRegistrationModeLock.value = null;
         activeSideTab.value = "league";
         resetFormatForm();
         Object.assign(form, defaultForm());

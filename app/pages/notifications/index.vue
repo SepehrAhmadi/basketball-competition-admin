@@ -354,7 +354,17 @@ const getEntityRoute = (item: AdminNotificationItem): string | null => {
       return "/age-categories";
     case "LEAGUE_SERIES":
       return "/league-series";
+    case "LEAGUE_REGISTRATION_REQUEST": {
+      const editionId = item.metadata?.editionId;
+      return editionId
+        ? `/registration-requests?editionId=${editionId}&status=PENDING`
+        : "/registration-requests";
+    }
     case "LEAGUE_EDITION":
+      if (item.metadata?.incompleteCount != null && item.metadata?.editionId) {
+        return `/leagues/${item.metadata.editionId}/teams`;
+      }
+      return "/leagues";
     case "LEAGUE_TEAM":
     case "GROUP":
     case "GAME":

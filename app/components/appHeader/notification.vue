@@ -132,10 +132,13 @@
 <script setup lang="ts">
 import { useNotificationStore } from "~/store/notification";
 import type { AdminNotificationItem } from "~/store/notification/state";
+import { useRegistrationRequestStore } from "~/store/registrationRequest";
 
 const menu = ref(false);
 const router = useRouter();
 const notificationStore = useNotificationStore();
+const registrationRequestStore = useRegistrationRequestStore();
+const { hasPermission } = usePermission();
 const { $socket } = useNuxtApp();
 
 const badgeText = computed(() =>
@@ -159,6 +162,24 @@ const onBellClick = () => {
   notificationStore.fetchWidget();
 };
 
+const getNotificationRoute = (item: AdminNotificationItem): string | null => {
+  switch (item.entityType) {
+    case "LEAGUE_REGISTRATION_REQUEST": {
+      const editionId = item.metadata?.editionId;
+      return editionId
+        ? `/registration-requests?editionId=${editionId}&status=PENDING`
+        : "/registration-requests";
+    }
+    case "LEAGUE_EDITION":
+      if (item.metadata?.incompleteCount != null && item.metadata?.editionId) {
+        return `/leagues/${item.metadata.editionId}/teams`;
+      }
+      return "/leagues";
+    default:
+      return null;
+  }
+};
+
 const onItemClick = async (item: AdminNotificationItem) => {
   if (
     notificationStore.markingAll ||
@@ -169,6 +190,11 @@ const onItemClick = async (item: AdminNotificationItem) => {
   if (!item.isRead) {
     await notificationStore.markRead(item.id);
   }
+  const targetRoute = getNotificationRoute(item);
+  if (targetRoute) {
+    menu.value = false;
+    router.push(targetRoute);
+  }
 };
 
 const goToAllNotifications = () => {
@@ -178,6 +204,9 @@ const goToAllNotifications = () => {
 
 const onIncomingNotification = (payload: AdminNotificationItem) => {
   notificationStore.pushIncoming(payload);
+  if (hasPermission("league-registrations.view")) {
+    registrationRequestStore.handleRealtimeNotification(payload);
+  }
 };
 
 const tokenCookie = useCookie<string | null>("token");
