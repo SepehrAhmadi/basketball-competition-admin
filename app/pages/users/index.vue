@@ -53,21 +53,21 @@
 
             <v-row align="center" class="tw:mt-2!">
               <v-col cols="6" md="3" lg="2" xl="2">
-                <v-select v-model="selectedRole" :items="dropdownStore.roles" item-title="label" item-value="value"
-                  variant="outlined" density="compact" hide-details clearable dir="rtl"
+                <v-autocomplete v-model="selectedRole" :items="dropdownStore.roles" item-title="label" item-value="value"
+                  variant="outlined" density="compact" hide-details clearable dir="rtl" no-data-text="موردی یافت نشد"
                   @update:model-value="onFilterChange">
                   <template #label>
                     <span class="tw:text-[12px]">نقش</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
               <v-col cols="6" md="3" lg="2" xl="2">
-                <v-select v-model="selectedStatus" :items="dropdownStore.userStatuses" item-title="label" item-value="value" variant="outlined" density="compact" hide-details clearable dir="rtl"
+                <v-autocomplete v-model="selectedStatus" :items="dropdownStore.userStatuses" item-title="label" item-value="value" variant="outlined" density="compact" hide-details clearable dir="rtl" no-data-text="موردی یافت نشد"
                   @update:model-value="onFilterChange">
                   <template #label>
                     <span class="tw:text-[12px]">وضعیت</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
             </v-row>
           </v-card-text>

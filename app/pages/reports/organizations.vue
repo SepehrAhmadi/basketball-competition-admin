@@ -52,7 +52,7 @@
 
           <template #inline>
             <v-col cols="6" sm="4" md="2">
-              <v-select
+              <v-autocomplete
                 v-model="sortBy"
                 :items="sortOptions"
                 item-title="label"
@@ -61,12 +61,13 @@
                 density="compact"
                 hide-details
                 dir="rtl"
+                no-data-text="موردی یافت نشد"
                 @update:model-value="onFilterResetPage"
               >
                 <template #label>
                   <span class="tw:text-[12px]">مرتب‌سازی</span>
                 </template>
-              </v-select>
+              </v-autocomplete>
             </v-col>
 
             <v-col cols="auto" class="tw:flex tw:items-center">

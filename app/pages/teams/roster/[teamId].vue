@@ -83,7 +83,7 @@
 
               <!-- season filter — visible only after a season is chosen -->
               <v-col v-if="selectedSeasonId !== null" cols="6" md="3" xl="2">
-                <v-select
+                <v-autocomplete
                   v-model="selectedSeasonId"
                   :items="dropdownStore.seasonsResult"
                   item-title="label"
@@ -93,17 +93,18 @@
                   hide-details
                   clearable
                   dir="rtl"
+                  no-data-text="موردی یافت نشد"
                   @update:model-value="onSeasonFilterChange"
                 >
                   <template #label>
                     <span class="tw:text-[12px]">فصل</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
 
               <!-- role filter — from /dropdowns/team-member-roles -->
               <v-col cols="6" md="3" xl="2">
-                <v-select
+                <v-autocomplete
                   v-model="selectedRole"
                   :items="dropdownStore.teamMemberRoles"
                   item-title="label"
@@ -113,12 +114,13 @@
                   hide-details
                   clearable
                   dir="rtl"
+                  no-data-text="موردی یافت نشد"
                   @update:model-value="onRoleFilterChange"
                 >
                   <template #label>
                     <span class="tw:text-[12px]">نقش</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
 
               <v-col cols="6" md="2">

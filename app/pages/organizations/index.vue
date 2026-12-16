@@ -63,7 +63,7 @@
 
             <v-row align="center" class="tw:mt-2!">
               <v-col cols="6" md="3" xl="2">
-                <v-select
+                <v-autocomplete
                   v-model="selectedStatus"
                   :items="dropdownStore.organizationFilterStatuses"
                   item-title="label"
@@ -73,12 +73,13 @@
                   hide-details
                   clearable
                   dir="rtl"
+                  no-data-text="موردی یافت نشد"
                   @update:model-value="onFilterChange"
                 >
                   <template #label>
                     <span class="tw:text-[12px]">وضعیت</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
             </v-row>
           </v-card-text>

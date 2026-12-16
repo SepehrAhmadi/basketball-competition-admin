@@ -27,7 +27,7 @@
         </v-col>
 
         <v-col cols="6" md="3">
-          <v-select
+          <v-autocomplete
             v-model="filters.stage"
             :items="stageOptions"
             item-title="label"
@@ -37,16 +37,17 @@
             hide-details
             dir="rtl"
             clearable
+            no-data-text="موردی یافت نشد"
             @update:model-value="emit('filter-change')"
           >
             <template #label>
               <span class="tw:text-[12px]">مرحله</span>
             </template>
-          </v-select>
+          </v-autocomplete>
         </v-col>
 
         <v-col cols="6" md="3">
-          <v-select
+          <v-autocomplete
             v-model="filters.groupId"
             :items="groups"
             item-title="label"
@@ -62,11 +63,11 @@
             <template #label>
               <span class="tw:text-[12px]">گروه</span>
             </template>
-          </v-select>
+          </v-autocomplete>
         </v-col>
 
         <v-col cols="6" sm="3">
-          <v-select
+          <v-autocomplete
             v-model="filters.status"
             :items="statuses"
             item-title="label"
@@ -82,7 +83,7 @@
             <template #label>
               <span class="tw:text-[12px]">وضعیت</span>
             </template>
-          </v-select>
+          </v-autocomplete>
         </v-col>
 
         <v-col cols="12" md="3">

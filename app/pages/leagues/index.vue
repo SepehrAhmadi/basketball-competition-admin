@@ -40,7 +40,7 @@
               </v-col>
 
               <v-col cols="6" sm="2" lg="3" xl="3">
-                <v-select
+                <v-autocomplete
                   v-model="selectedStatus"
                   :items="leagueStatusItems"
                   item-title="label"
@@ -56,11 +56,11 @@
                   <template #label>
                     <span class="tw:text-[12px]">وضعیت</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
 
               <v-col cols="6" sm="2" lg="3" xl="3">
-                <v-select
+                <v-autocomplete
                   v-model="selectedSeasonId"
                   :items="dropdownStore.seasonsResult"
                   item-title="label"
@@ -76,11 +76,11 @@
                   <template #label>
                     <span class="tw:text-[12px]">فصل</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
 
               <v-col cols="6" sm="2" lg="3" xl="3">
-                <v-select
+                <v-autocomplete
                   v-model="selectedSeriesId"
                   :items="leagueSeriesFilterItems"
                   item-title="label"
@@ -96,11 +96,11 @@
                   <template #label>
                     <span class="tw:text-[12px]">لیگ (سری)</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
 
               <v-col cols="12" sm="3" md="2" lg="3" xl="3">
-                <v-select
+                <v-autocomplete
                   v-model="selectedAgeCategoryId"
                   :items="dropdownStore.ageCategoriesResult"
                   item-title="label"
@@ -116,7 +116,7 @@
                   <template #label>
                     <span class="tw:text-[12px]">رده سنی</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
 
               <v-col cols="12" sm="2" lg="" xl="2">

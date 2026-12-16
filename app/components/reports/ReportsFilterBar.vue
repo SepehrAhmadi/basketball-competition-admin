@@ -25,7 +25,7 @@
               <slot name="prepend" />
 
             <v-col cols="6" sm="4" md="2">
-              <v-select
+              <v-autocomplete
                 v-model="local.seasonId"
                 :items="dropdownStore.seasonsResult"
                 item-title="label"
@@ -35,16 +35,17 @@
                 hide-details
                 clearable
                 dir="rtl"
+                no-data-text="موردی یافت نشد"
                 @update:model-value="onUpstreamScopeChange"
               >
                 <template #label>
                   <span class="tw:text-[12px]">فصل</span>
                 </template>
-              </v-select>
+              </v-autocomplete>
             </v-col>
 
             <v-col cols="6" sm="4" md="2">
-              <v-select
+              <v-autocomplete
                 v-model="local.ageCategoryId"
                 :items="dropdownStore.ageCategoriesResult"
                 item-title="label"
@@ -54,12 +55,13 @@
                 hide-details
                 clearable
                 dir="rtl"
+                no-data-text="موردی یافت نشد"
                 @update:model-value="onAgeCategoryChange"
               >
                 <template #label>
                   <span class="tw:text-[12px]">رده سنی</span>
                 </template>
-              </v-select>
+              </v-autocomplete>
             </v-col>
 
             <slot name="inline" />

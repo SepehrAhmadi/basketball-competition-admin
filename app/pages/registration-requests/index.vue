@@ -53,7 +53,7 @@
 
             <v-row align="center" class="tw:mt-2!">
               <v-col cols="6" sm="4" md="3" xl="2">
-                <v-select
+                <v-autocomplete
                   v-model="filters.status"
                   :items="statusOptions"
                   item-title="label"
@@ -68,11 +68,11 @@
                   <template #label>
                     <span class="tw:text-[12px]">وضعیت</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
 
               <v-col cols="6" sm="4" md="3" xl="2">
-                <v-select
+                <v-autocomplete
                   v-model="filters.seasonId"
                   :items="dropdownStore.seasonsResult"
                   item-title="label"
@@ -88,11 +88,11 @@
                   <template #label>
                     <span class="tw:text-[12px]">فصل</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
 
               <v-col cols="6" sm="4" md="3" xl="2">
-                <v-select
+                <v-autocomplete
                   v-model="filters.seriesId"
                   :items="dropdownStore.leagueSeriesResult"
                   item-title="label"
@@ -108,11 +108,11 @@
                   <template #label>
                     <span class="tw:text-[12px]">سری لیگ</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
 
               <v-col cols="6" sm="6" md="3" xl="2">
-                <v-select
+                <v-autocomplete
                   v-model="filters.editionId"
                   :items="dropdownStore.leaguesResult"
                   item-title="label"
@@ -128,11 +128,11 @@
                   <template #label>
                     <span class="tw:text-[12px]">دوره لیگ</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
 
               <v-col cols="12" sm="6" md="4" xl="2">
-                <v-select
+                <v-autocomplete
                   v-model="filters.organizationId"
                   :items="dropdownStore.organizationsResult"
                   item-title="label"
@@ -148,7 +148,7 @@
                   <template #label>
                     <span class="tw:text-[12px]">سازمان</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
 
               <v-col

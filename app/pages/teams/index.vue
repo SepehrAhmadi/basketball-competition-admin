@@ -63,7 +63,7 @@
 
             <v-row align="center" class="tw:mt-2!">
               <v-col cols="12" md="3" xl="2">
-                <v-select
+                <v-autocomplete
                   v-model="selectedOrgId"
                   :items="dropdownStore.organizationsResult"
                   item-title="label"
@@ -73,16 +73,17 @@
                   hide-details
                   clearable
                   dir="rtl"
+                  no-data-text="موردی یافت نشد"
                   @update:model-value="onOrgChange"
                 >
                   <template #label>
                     <span class="tw:text-[12px]">باشگاه / سازمان</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
 
               <v-col cols="6" md="3" xl="2">
-                <v-select
+                <v-autocomplete
                   v-model="selectedAgeCategoryId"
                   :items="dropdownStore.ageCategoriesResult"
                   item-title="label"
@@ -92,16 +93,17 @@
                   hide-details
                   clearable
                   dir="rtl"
+                  no-data-text="موردی یافت نشد"
                   @update:model-value="onFilterChange"
                 >
                   <template #label>
                     <span class="tw:text-[12px]">رده سنی</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
 
               <v-col cols="6" md="3" xl="2">
-                <v-select
+                <v-autocomplete
                   v-model="selectedStatus"
                   :items="dropdownStore.teamFilterStatuses"
                   item-title="label"
@@ -111,12 +113,13 @@
                   hide-details
                   clearable
                   dir="rtl"
+                  no-data-text="موردی یافت نشد"
                   @update:model-value="onFilterChange"
                 >
                   <template #label>
                     <span class="tw:text-[12px]">وضعیت</span>
                   </template>
-                </v-select>
+                </v-autocomplete>
               </v-col>
             </v-row>
           </v-card-text>
