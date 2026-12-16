@@ -33,8 +33,8 @@
         <!-- ── Filters Card ── -->
         <v-card class="tw:rounded-xl! tw:mb-4!">
           <v-card-text>
-            <v-row dense align="center" justify="space-between">
-              <v-col cols="12" md="6">
+            <v-row align="center" justify="space-between">
+              <v-col cols="12" md="6" lg="5" xl="4">
                 <v-text-field v-model="query" variant="outlined" density="compact" hide-details dir="rtl"
                   @update:model-value="onSearchChange">
                   <template #label>
@@ -46,12 +46,12 @@
                 </v-text-field>
               </v-col>
 
-              <v-col cols="6" sm="4" md="2" xl="1">
+              <v-col cols="6" sm="3" md="1">
                 <TablePageSize v-model="pageSize" />
               </v-col>
             </v-row>
 
-            <v-row dense align="center" class="tw:mt-2!">
+            <v-row align="center" class="tw:mt-2!">
               <v-col cols="6" md="3" lg="2" xl="2">
                 <v-select v-model="selectedRole" :items="dropdownStore.roles" item-title="label" item-value="value"
                   variant="outlined" density="compact" hide-details clearable dir="rtl"

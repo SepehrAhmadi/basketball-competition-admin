@@ -10,7 +10,6 @@
       <v-card-text class="tw:p-4!">
         <v-row
           v-if="$slots.search || $slots['page-size']"
-          dense
           align="center"
           justify="space-between"
           class="tw:mb-2!"
@@ -20,9 +19,9 @@
         </v-row>
 
         <!-- Primary single-row toolbar -->
-        <v-row dense align="center">
+        <v-row align="center">
           <v-col cols="12">
-            <v-row dense align="center">
+            <v-row align="center">
               <slot name="prepend" />
 
             <v-col cols="6" sm="4" md="2">

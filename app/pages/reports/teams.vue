@@ -25,7 +25,7 @@
           @change="onFilterResetPage"
         >
           <template #search>
-            <v-col cols="12" md="6">
+            <v-col cols="12" md="6" lg="5" xl="4">
               <v-text-field
                 v-model="search"
                 variant="outlined"
@@ -46,7 +46,7 @@
           </template>
 
           <template #page-size>
-            <v-col cols="6" sm="4" md="2" xl="1">
+            <v-col cols="6" sm="3" md="1">
               <TablePageSize v-model="pageSize" />
             </v-col>
           </template>
