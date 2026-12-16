@@ -202,9 +202,9 @@
 
               <!-- تیم و باشگاه -->
               <td>
-                <div class="tw:flex tw:items-center tw:gap-2.5 tw:py-2! tw:min-w-44">
+                <div class="tw:flex tw:items-center tw:gap-2.5 tw:py-2! tw:min-w-40">
                   <v-avatar
-                    size="38"
+                    size="34"
                     class="tw:bg-gray-100! tw:dark:bg-gray-700! tw:shrink-0!"
                   >
                     <v-img v-if="item.team?.logoUrl" :src="item.team.logoUrl" cover />
@@ -214,17 +214,8 @@
                     />
                   </v-avatar>
                   <div class="tw:min-w-0">
-                    <div class="tw:flex tw:items-center tw:gap-1.5">
-                      <span class="tw:text-[13px] tw:font-bold tw:text-nowrap!">
-                        {{ item.team?.name ?? "—" }}
-                      </span>
-                      <v-chip
-                        v-if="item.team?.ageCategory?.name"
-                        size="x-small"
-                        variant="tonal"
-                      >
-                        {{ item.team.ageCategory.name }}
-                      </v-chip>
+                    <div class="tw:text-[13px] tw:font-bold tw:text-nowrap!">
+                      {{ item.team?.name ?? "—" }}
                     </div>
                     <div class="tw:text-[11px] tw:text-color-lighter tw:text-nowrap!">
                       {{ item.organization?.name ?? "—" }}
@@ -233,45 +224,80 @@
                 </div>
               </td>
 
-              <!-- دوره و ظرفیت -->
+              <!-- رده سنی -->
               <td>
-                <div class="tw:py-2! tw:min-w-44">
-                  <div class="tw:text-[12.5px] tw:font-medium tw:text-nowrap!">
-                    {{ item.edition?.series?.name ?? "—" }}
-                  </div>
-                  <div class="tw:flex tw:items-center tw:gap-1.5 tw:mt-1!">
-                    <span class="tw:text-[11px] tw:text-color-lighter tw:text-nowrap!">
-                      {{ item.edition?.season?.name ?? "—" }}
-                      <template v-if="item.edition?.ageCategory?.name">
-                        · {{ item.edition.ageCategory.name }}
-                      </template>
-                    </span>
-                    <v-chip
-                      size="x-small"
-                      variant="tonal"
-                      :color="item.edition?.remainingSlots === 0 ? 'error' : 'info'"
-                    >
-                      {{
-                        item.edition?.maxTeams
-                          ? `${item.edition.teamsCount ?? 0} از ${item.edition.maxTeams} تیم`
-                          : `${item.edition?.teamsCount ?? 0} تیم`
-                      }}
-                    </v-chip>
-                  </div>
+                <div class="tw:flex tw:justify-center tw:text-nowrap!">
+                  <v-chip
+                    v-if="item.team?.ageCategory?.name"
+                    size="x-small"
+                    variant="tonal"
+                  >
+                    {{ item.team.ageCategory.name }}
+                  </v-chip>
+                  <span v-else class="tw:text-color-lighter">—</span>
                 </div>
               </td>
 
-              <!-- درخواست‌کننده و زمان ثبت -->
+              <!-- دوره لیگ -->
               <td>
-                <div class="tw:flex tw:flex-col tw:items-center tw:text-center tw:py-2! tw:text-nowrap!">
+                <div class="tw:flex tw:flex-col tw:items-center tw:py-2! tw:text-nowrap!">
                   <span class="tw:text-[12.5px] tw:font-medium">
-                    {{ item.requestedBy?.fullName ?? "—" }}
+                    {{ item.edition?.series?.name ?? "—" }}
                   </span>
-                  <span class="tw:text-[11px] tw:text-color-lighter">
-                    {{ item.requestedBy?.phone ?? "" }}
-                    <template v-if="item.requestedBy?.phone && item.createdAt">·</template>
-                    {{ formatDate(item.createdAt) }}
+                  <span
+                    v-if="item.edition?.ageCategory?.name"
+                    class="tw:text-[11px] tw:text-color-lighter"
+                  >
+                    رده دوره: {{ item.edition.ageCategory.name }}
                   </span>
+                </div>
+              </td>
+
+              <!-- فصل -->
+              <td>
+                <div class="tw:flex tw:justify-center tw:text-nowrap! tw:text-[12.5px]">
+                  {{ item.edition?.season?.name ?? "—" }}
+                </div>
+              </td>
+
+              <!-- ظرفیت دوره -->
+              <td>
+                <div class="tw:flex tw:justify-center tw:text-nowrap!">
+                  <v-chip
+                    size="x-small"
+                    variant="tonal"
+                    :color="item.edition?.remainingSlots === 0 ? 'error' : 'info'"
+                  >
+                    {{
+                      item.edition?.maxTeams
+                        ? `${item.edition.teamsCount ?? 0} از ${item.edition.maxTeams} تیم`
+                        : `${item.edition?.teamsCount ?? 0} تیم`
+                    }}
+                  </v-chip>
+                </div>
+              </td>
+
+              <!-- درخواست‌کننده -->
+              <td>
+                <div class="tw:flex tw:justify-center tw:text-nowrap! tw:text-[12.5px]">
+                  {{ item.requestedBy?.fullName ?? "—" }}
+                </div>
+              </td>
+
+              <!-- شماره تماس -->
+              <td>
+                <div
+                  class="tw:flex tw:justify-center tw:text-nowrap! tw:text-[12px]"
+                  dir="ltr"
+                >
+                  {{ item.requestedBy?.phone ?? "—" }}
+                </div>
+              </td>
+
+              <!-- تاریخ ثبت -->
+              <td>
+                <div class="tw:flex tw:justify-center tw:text-nowrap! tw:text-[12px] tw:text-color-lighter">
+                  {{ formatDate(item.createdAt) }}
                 </div>
               </td>
 
@@ -302,214 +328,206 @@
                 </div>
               </td>
 
-              <!-- عملیات (منوی هشدار/جزئیات + تایید/رد/تیم‌ها مشابه کارت بازی) -->
+              <!-- عملیات (دکمه‌های هم‌سبک مدیریت کاربران + منوی جزئیات و هشدارها) -->
               <td>
-                <div class="tw:flex tw:justify-center tw:py-2!">
-                  <div
-                    class="tw:inline-flex tw:items-stretch tw:overflow-hidden tw:rounded-lg tw:border tw:border-gray-300 tw:dark:border-gray-600"
+                <div class="tw:flex tw:justify-center tw:items-center">
+                  <!-- جزئیات، هشدارها و قفل‌ها در منو -->
+                  <v-tooltip location="top">
+                    <template #activator="{ props: tooltipProps }">
+                      <span v-bind="tooltipProps">
+                        <v-menu :open-on-hover="!isMobile" location="bottom end">
+                          <template #activator="{ props: menuProps }">
+                            <v-btn
+                              v-bind="menuProps"
+                              size="x-small"
+                              variant="plain"
+                              rounded="pill"
+                              aria-label="جزئیات و هشدارها"
+                            >
+                              <icon-danger
+                                v-if="hasWarningsOrLocks(item)"
+                                class="tw:text-[21px]"
+                                :class="
+                                  hasBlockerLock(item)
+                                    ? 'tw:text-red-500'
+                                    : 'tw:text-amber-500'
+                                "
+                              />
+                              <icon-info-circle
+                                v-else
+                                class="tw:text-color-lighter tw:text-[21px]"
+                              />
+                            </v-btn>
+                          </template>
+
+                          <v-list density="compact" class="tw:min-w-64! tw:max-w-88!">
+                            <v-list-item
+                              v-for="(issue, i) in item.issues ?? []"
+                              :key="`${issue.code}-${i}`"
+                              class="tw:m-h-10!"
+                            >
+                              <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
+                                <icon-circle
+                                  class="tw:text-[10px] tw:shrink-0"
+                                  :class="{
+                                    'tw:text-red-500': issue.severity === 'BLOCKER',
+                                    'tw:text-amber-500': issue.severity === 'WARNING',
+                                    'tw:text-sky-500':
+                                      issue.severity !== 'BLOCKER' &&
+                                      issue.severity !== 'WARNING',
+                                  }"
+                                />
+                                <span>{{ issue.message }}</span>
+                              </div>
+                            </v-list-item>
+
+                            <v-list-item
+                              v-if="item.status === 'PENDING' && item.approveLock"
+                              class="tw:m-h-10!"
+                            >
+                              <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
+                                <icon-circle class="tw:text-[10px] tw:text-red-500 tw:shrink-0" />
+                                <span>مانع تایید: {{ item.approveLock.message }}</span>
+                              </div>
+                            </v-list-item>
+
+                            <v-list-item
+                              v-if="item.status === 'PENDING' && item.rejectLock"
+                              class="tw:m-h-10!"
+                            >
+                              <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
+                                <icon-circle class="tw:text-[10px] tw:text-red-500 tw:shrink-0" />
+                                <span>مانع رد: {{ item.rejectLock.message }}</span>
+                              </div>
+                            </v-list-item>
+
+                            <v-list-item v-if="item.note" class="tw:m-h-10!">
+                              <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
+                                <icon-circle class="tw:text-[10px] tw:text-sky-500 tw:shrink-0" />
+                                <span>یادداشت مدیر تیم: {{ item.note }}</span>
+                              </div>
+                            </v-list-item>
+
+                            <v-list-item
+                              v-if="item.status !== 'PENDING' && item.reviewedBy"
+                              class="tw:m-h-10!"
+                            >
+                              <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
+                                <icon-circle class="tw:text-[10px] tw:text-gray-400 tw:shrink-0" />
+                                <span>
+                                  بررسی: {{ item.reviewedBy.fullName }}
+                                  <template v-if="item.reviewedAt">
+                                    ({{ formatDate(item.reviewedAt) }})
+                                  </template>
+                                </span>
+                              </div>
+                            </v-list-item>
+
+                            <v-list-item
+                              v-if="item.status !== 'PENDING' && item.responseNote"
+                              class="tw:m-h-10!"
+                            >
+                              <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
+                                <icon-circle class="tw:text-[10px] tw:text-gray-400 tw:shrink-0" />
+                                <span>پاسخ ادمین: {{ item.responseNote }}</span>
+                              </div>
+                            </v-list-item>
+
+                            <v-list-item v-if="!hasMenuEntries(item)" class="tw:m-h-10!">
+                              <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px] tw:text-color-lighter">
+                                <icon-circle class="tw:text-[10px] tw:text-gray-400 tw:shrink-0" />
+                                <span>هشدار یا یادداشتی ثبت نشده است.</span>
+                              </div>
+                            </v-list-item>
+                          </v-list>
+                        </v-menu>
+                      </span>
+                    </template>
+                    <span class="tw:text-xs tw:p-2">جزئیات و هشدارها</span>
+                  </v-tooltip>
+
+                  <!-- اکشن تایید -->
+                  <v-tooltip
+                    v-if="
+                      item.status === 'PENDING' &&
+                      hasPermission('league-registrations.review')
+                    "
+                    location="top"
                   >
-                    <!-- جزئیات، هشدارها و قفل‌ها در منو -->
-                    <v-tooltip location="top">
-                      <template #activator="{ props: tooltipProps }">
-                        <span v-bind="tooltipProps">
-                          <v-menu :open-on-hover="!isMobile" location="bottom end">
-                            <template #activator="{ props: menuProps }">
-                              <v-btn
-                                v-bind="menuProps"
-                                size="small"
-                                variant="text"
-                                rounded="0"
-                                class="tw:min-w-2! tw:relative!"
-                                aria-label="جزئیات و هشدارها"
-                              >
-                                <icon-danger
-                                  v-if="hasWarningsOrLocks(item)"
-                                  class="tw:text-[16px]"
-                                  :class="
-                                    hasBlockerLock(item)
-                                      ? 'tw:text-red-500'
-                                      : 'tw:text-amber-500'
-                                  "
-                                />
-                                <icon-info-circle
-                                  v-else
-                                  class="tw:text-[16px]"
-                                />
-                              </v-btn>
-                            </template>
-
-                            <v-list density="compact" class="tw:min-w-64! tw:max-w-88!">
-                              <v-list-item
-                                v-for="(issue, i) in item.issues ?? []"
-                                :key="`${issue.code}-${i}`"
-                                class="tw:m-h-10!"
-                              >
-                                <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
-                                  <icon-circle
-                                    class="tw:text-[10px] tw:shrink-0"
-                                    :class="{
-                                      'tw:text-red-500': issue.severity === 'BLOCKER',
-                                      'tw:text-amber-500': issue.severity === 'WARNING',
-                                      'tw:text-sky-500':
-                                        issue.severity !== 'BLOCKER' &&
-                                        issue.severity !== 'WARNING',
-                                    }"
-                                  />
-                                  <span>{{ issue.message }}</span>
-                                </div>
-                              </v-list-item>
-
-                              <v-list-item
-                                v-if="item.status === 'PENDING' && item.approveLock"
-                                class="tw:m-h-10!"
-                              >
-                                <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
-                                  <icon-circle class="tw:text-[10px] tw:text-red-500 tw:shrink-0" />
-                                  <span>مانع تایید: {{ item.approveLock.message }}</span>
-                                </div>
-                              </v-list-item>
-
-                              <v-list-item
-                                v-if="item.status === 'PENDING' && item.rejectLock"
-                                class="tw:m-h-10!"
-                              >
-                                <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
-                                  <icon-circle class="tw:text-[10px] tw:text-red-500 tw:shrink-0" />
-                                  <span>مانع رد: {{ item.rejectLock.message }}</span>
-                                </div>
-                              </v-list-item>
-
-                              <v-list-item v-if="item.note" class="tw:m-h-10!">
-                                <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
-                                  <icon-circle class="tw:text-[10px] tw:text-sky-500 tw:shrink-0" />
-                                  <span>یادداشت مدیر تیم: {{ item.note }}</span>
-                                </div>
-                              </v-list-item>
-
-                              <v-list-item
-                                v-if="item.status !== 'PENDING' && item.reviewedBy"
-                                class="tw:m-h-10!"
-                              >
-                                <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
-                                  <icon-circle class="tw:text-[10px] tw:text-gray-400 tw:shrink-0" />
-                                  <span>
-                                    بررسی: {{ item.reviewedBy.fullName }}
-                                    <template v-if="item.reviewedAt">
-                                      ({{ formatDate(item.reviewedAt) }})
-                                    </template>
-                                  </span>
-                                </div>
-                              </v-list-item>
-
-                              <v-list-item
-                                v-if="item.status !== 'PENDING' && item.responseNote"
-                                class="tw:m-h-10!"
-                              >
-                                <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
-                                  <icon-circle class="tw:text-[10px] tw:text-gray-400 tw:shrink-0" />
-                                  <span>پاسخ ادمین: {{ item.responseNote }}</span>
-                                </div>
-                              </v-list-item>
-
-                              <v-list-item v-if="!hasMenuEntries(item)" class="tw:m-h-10!">
-                                <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px] tw:text-color-lighter">
-                                  <icon-circle class="tw:text-[10px] tw:text-gray-400 tw:shrink-0" />
-                                  <span>هشدار یا یادداشتی ثبت نشده است.</span>
-                                </div>
-                              </v-list-item>
-                            </v-list>
-                          </v-menu>
-                        </span>
-                      </template>
-                      <span class="tw:text-xs tw:p-2">جزئیات و هشدارها</span>
-                    </v-tooltip>
-
-                    <!-- اکشن تایید -->
-                    <v-tooltip
-                      v-if="
-                        item.status === 'PENDING' &&
-                        hasPermission('league-registrations.review')
-                      "
-                      location="top"
-                    >
-                      <template #activator="{ props: tipProps }">
-                        <span v-bind="tipProps">
-                          <v-btn
-                            size="small"
-                            variant="text"
-                            rounded="0"
-                            class="tw:min-w-2! tw:border-s! tw:border-gray-300! tw:dark:border-gray-600!"
-                            :disabled="
-                              !!item.approveLock ||
-                              requestStore.actionLoadingId !== null
-                            "
-                            :loading="requestStore.actionLoadingId === item.id"
-                            aria-label="تایید درخواست"
-                            @click="openApproveDialog(item)"
-                          >
-                            <icon-check-circle class="tw:text-[16px] tw:text-green-600" />
-                          </v-btn>
-                        </span>
-                      </template>
-                      <span class="tw:text-xs tw:p-2">
-                        {{ item.approveLock?.message ?? "تایید و ثبت در لیگ" }}
+                    <template #activator="{ props: tipProps }">
+                      <span v-bind="tipProps">
+                        <v-btn
+                          size="x-small"
+                          variant="plain"
+                          rounded="pill"
+                          :disabled="
+                            !!item.approveLock ||
+                            requestStore.actionLoadingId !== null
+                          "
+                          :loading="requestStore.actionLoadingId === item.id"
+                          aria-label="تایید درخواست"
+                          @click="openApproveDialog(item)"
+                        >
+                          <icon-check-circle class="tw:text-[21px] tw:text-green-600" />
+                        </v-btn>
                       </span>
-                    </v-tooltip>
+                    </template>
+                    <span class="tw:text-xs tw:p-2">
+                      {{ item.approveLock?.message ?? "تایید و ثبت در لیگ" }}
+                    </span>
+                  </v-tooltip>
 
-                    <!-- اکشن رد -->
-                    <v-tooltip
-                      v-if="
-                        item.status === 'PENDING' &&
-                        hasPermission('league-registrations.review')
-                      "
-                      location="top"
-                    >
-                      <template #activator="{ props: tipProps }">
-                        <span v-bind="tipProps">
-                          <v-btn
-                            size="small"
-                            variant="text"
-                            rounded="0"
-                            class="tw:min-w-2! tw:border-s! tw:border-gray-300! tw:dark:border-gray-600!"
-                            :disabled="
-                              !!item.rejectLock ||
-                              requestStore.actionLoadingId !== null
-                            "
-                            :loading="requestStore.actionLoadingId === item.id"
-                            aria-label="رد درخواست"
-                            @click="openRejectDialog(item)"
-                          >
-                            <icon-close-circle class="tw:text-[16px] tw:text-red-500" />
-                          </v-btn>
-                        </span>
-                      </template>
-                      <span class="tw:text-xs tw:p-2">
-                        {{ item.rejectLock?.message ?? "رد درخواست" }}
+                  <!-- اکشن رد -->
+                  <v-tooltip
+                    v-if="
+                      item.status === 'PENDING' &&
+                      hasPermission('league-registrations.review')
+                    "
+                    location="top"
+                  >
+                    <template #activator="{ props: tipProps }">
+                      <span v-bind="tipProps">
+                        <v-btn
+                          size="x-small"
+                          variant="plain"
+                          rounded="pill"
+                          :disabled="
+                            !!item.rejectLock ||
+                            requestStore.actionLoadingId !== null
+                          "
+                          :loading="requestStore.actionLoadingId === item.id"
+                          aria-label="رد درخواست"
+                          @click="openRejectDialog(item)"
+                        >
+                          <icon-close-circle class="tw:text-[21px] tw:text-red-500" />
+                        </v-btn>
                       </span>
-                    </v-tooltip>
+                    </template>
+                    <span class="tw:text-xs tw:p-2">
+                      {{ item.rejectLock?.message ?? "رد درخواست" }}
+                    </span>
+                  </v-tooltip>
 
-                    <!-- اکشن مشاهده تیم‌های دوره -->
-                    <v-tooltip
-                      v-if="hasPermission('league-teams.view') && item.edition?.id"
-                      location="top"
-                    >
-                      <template #activator="{ props: tipProps }">
-                        <span v-bind="tipProps">
-                          <v-btn
-                            size="small"
-                            variant="text"
-                            rounded="0"
-                            class="tw:min-w-2! tw:border-s! tw:border-gray-300! tw:dark:border-gray-600!"
-                            aria-label="تیم‌های دوره"
-                            @click="navigateTo(`/leagues/${item.edition.id}/teams`)"
-                          >
-                            <icon-users class="tw:text-[16px]" />
-                          </v-btn>
-                        </span>
-                      </template>
-                      <span class="tw:text-xs tw:p-2">تیم‌های دوره</span>
-                    </v-tooltip>
-                  </div>
+                  <!-- اکشن مشاهده تیم‌های دوره -->
+                  <v-tooltip
+                    v-if="hasPermission('league-teams.view') && item.edition?.id"
+                    location="top"
+                  >
+                    <template #activator="{ props: tipProps }">
+                      <span v-bind="tipProps">
+                        <v-btn
+                          size="x-small"
+                          variant="plain"
+                          rounded="pill"
+                          aria-label="تیم‌های دوره"
+                          @click="navigateTo(`/leagues/${item.edition.id}/teams`)"
+                        >
+                          <icon-users class="tw:text-color-lighter tw:text-[21px]" />
+                        </v-btn>
+                      </span>
+                    </template>
+                    <span class="tw:text-xs tw:p-2">تیم‌های دوره</span>
+                  </v-tooltip>
                 </div>
               </td>
             </tr>
@@ -637,8 +655,13 @@ const router = useRouter();
 const tableHeaders = [
   { title: "ردیف", key: "index", align: "center", sortable: false },
   { title: "تیم و باشگاه", key: "team", align: "start", sortable: false },
-  { title: "دوره و ظرفیت", key: "edition", align: "start", sortable: false },
+  { title: "رده سنی", key: "ageCategory", align: "center", sortable: false },
+  { title: "دوره لیگ", key: "edition", align: "center", sortable: false },
+  { title: "فصل", key: "season", align: "center", sortable: false },
+  { title: "ظرفیت دوره", key: "capacity", align: "center", sortable: false },
   { title: "درخواست‌کننده", key: "requester", align: "center", sortable: false },
+  { title: "شماره تماس", key: "phone", align: "center", sortable: false },
+  { title: "تاریخ ثبت", key: "createdAt", align: "center", sortable: false },
   { title: "بازیکنان واجد شرایط", key: "players", align: "center", sortable: false },
   { title: "وضعیت", key: "status", align: "center", sortable: false },
   { title: "عملیات", key: "actions", align: "center", sortable: false },
