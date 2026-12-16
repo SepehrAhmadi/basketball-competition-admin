@@ -18,9 +18,14 @@
 
     <v-row v-else>
       <v-col cols="12">
-        <!-- ── Toolbar ── -->
-        <v-row align="center" class="tw:mb-2!">
-          <v-col cols="12" lg="10" xl="11">
+        <!-- ── Top Bar ── -->
+        <div class="tw:flex tw:justify-end tw:mb-3!">
+          <BackBtn />
+        </div>
+
+        <!-- ── Filters Card ── -->
+        <v-card class="tw:rounded-xl! tw:mb-4!">
+          <v-card-text>
             <v-row dense align="center">
               <v-col cols="6" sm="3" md="2" xl="1">
                 <TablePageSize v-model="pageSize" />
@@ -161,17 +166,8 @@
                 </v-btn>
               </v-col>
             </v-row>
-          </v-col>
-
-          <v-col
-            cols="12"
-            lg="2"
-            xl="1"
-            class="tw:justify-end! tw:hidden tw:md:flex"
-          >
-            <BackBtn />
-          </v-col>
-        </v-row>
+          </v-card-text>
+        </v-card>
 
         <div
           v-if="filters.status === 'PENDING'"
