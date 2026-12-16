@@ -158,9 +158,9 @@
                 class="tw:flex tw:items-center"
               >
                 <v-btn
-                  variant="text"
+                  variant="flat"
                   size="small"
-                  color="secondary"
+                  class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
                   @click="resetFilters"
                 >
                   <icon-refresh class="tw:text-[16px]" />

@@ -84,9 +84,9 @@
               <v-col cols="12" md="12" lg="6" class="tw:flex tw:items-center tw:justify-end tw:gap-2">
                 <v-btn
                   v-if="hasActiveFilters"
-                  variant="outlined"
+                  variant="flat"
                   size="small"
-                  class="tw:rounded-md!"
+                  class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
                   :disabled="notificationStore.loading || notificationStore.markingAll"
                   @click="resetFilters"
                 >
