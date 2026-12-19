@@ -58,7 +58,7 @@
                     </div>
                   </div>
 
-                  <v-row dense>
+                  <v-row density="compact">
                     <v-col
                       v-for="card in summaryCards"
                       :key="card.tab"

@@ -18,7 +18,7 @@
     </v-alert>
 
     <!-- stats -->
-    <v-row dense class="compact-chips">
+    <v-row density="compact" class="compact-chips">
       <v-col v-for="stat in stats" :key="stat.key" cols="6" md="4">
         <div
           class="tw:h-full! tw:p-4! tw:bg-gray-50 tw:dark:bg-gray-800 tw:border tw:border-gray-200 tw:dark:border-gray-600 tw:rounded-md tw:flex tw:justify-center tw:items-center! tw:gap-2"

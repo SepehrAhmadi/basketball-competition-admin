@@ -21,7 +21,7 @@
         <!-- ── Toolbar card ── -->
         <v-card class="tw:rounded-xl! tw:mb-4!">
           <v-card-text>
-            <v-row align="center">
+            <v-row class="align-center">
               <v-col cols="12" sm="2">
                 <BackBtn class="tw:w-full!" />
               </v-col>
@@ -280,6 +280,7 @@
                     <span v-bind="props" class="tw:inline-block">
                       <v-switch
                         v-model="form.isActive"
+                        inset="material"
                         color="secondary"
                         hide-details
                         density="compact"

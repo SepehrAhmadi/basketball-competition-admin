@@ -56,7 +56,7 @@
           </template>
         </v-text-field>
 
-        <v-row class="tw:mt-1!">
+        <v-row density="comfortable" class="tw:mt-4!">
           <v-col :cols="editingGroup ? '6' : '12'">
             <v-btn
               block

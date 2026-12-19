@@ -514,8 +514,8 @@
                     <v-list-item v-bind="itemProps">
                       <template #append>
                         <AdvisoryChip
-                          v-if="item.raw.ageAdvisory"
-                          :advisory="item.raw.ageAdvisory"
+                          v-if="item.ageAdvisory"
+                          :advisory="item.ageAdvisory"
                         />
                       </template>
                     </v-list-item>

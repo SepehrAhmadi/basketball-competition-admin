@@ -10,6 +10,14 @@ export default defineNuxtPlugin((app) => {
       VAutocomplete: { clearIcon: "$close" },
       VSelect: { clearIcon: "$close" },
     },
+    display: {
+      thresholds: {
+        md: 960,
+        lg: 1280,
+        xl: 1920,
+        xxl: 2560,
+      },
+    },
     theme: {
       defaultTheme: "light",
 

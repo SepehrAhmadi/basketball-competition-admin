@@ -118,7 +118,7 @@
       </div>
 
       <!-- Live 3-column cockpit -->
-      <v-row v-if="mode === 'live'" dense>
+      <v-row v-if="mode === 'live'" density="compact">
         <v-col cols="12" lg="4">
           <div class="tw:lg:h-[calc(100vh-225px)] tw:lg:min-h-[480px]">
             <ScoresheetTeamPanel

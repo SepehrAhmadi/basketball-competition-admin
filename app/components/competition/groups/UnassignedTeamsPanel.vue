@@ -1,5 +1,5 @@
 <template>
-  <v-card rounded="lg" class="tw:p-4! tw:md:sticky">
+  <v-card rounded="lg" class="tw:p-4! tw:md:sticky! tw:md:top-4!">
     <div class="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:mb-3!">
       <div class="tw:text-[14px] tw:font-bold">تیم‌های بدون گروه</div>
       <v-chip size="x-small" variant="tonal">{{ unassignedCount }} تیم</v-chip>

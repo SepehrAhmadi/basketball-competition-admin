@@ -34,7 +34,7 @@
 
     <!-- Live bracket view -->
     <template v-else-if="bracketStore.bracket">
-      <div class="tw:mt-2!">
+      <div class="tw:mt-4!">
         <BracketTree
           title="درخت مسابقات حذفی"
           :size="bracketStore.bracket.size"
@@ -54,7 +54,7 @@
 
     <!-- Preview mode (before creation) -->
     <template v-else>
-      <v-row class="tw:mt-1!">
+      <v-row density="comfortable" class="tw:mt-4!">
         <!-- Right column: Seeds table (or Knockout manual order) -->
         <v-col cols="12" xl="4">
           <v-card rounded="lg" class="tw:p-4! tw:h-full!">

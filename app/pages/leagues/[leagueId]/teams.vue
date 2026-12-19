@@ -208,7 +208,7 @@
           </div>
         </div>
 
-        <v-row v-else dense>
+        <v-row v-else density="compact">
           <v-col
             v-for="item in items"
             :key="mode === 'add' ? item.team.id : item.id"

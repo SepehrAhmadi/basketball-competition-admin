@@ -86,7 +86,7 @@
 
     <!-- Header Row 2: Right = Quarters | Center = Teams + Scoreboard | Left = Team Fouls -->
     <v-card rounded="lg" class="tw:px-3! tw:py-2!">
-      <v-row dense align="center">
+      <v-row density="compact" class="align-center">
         <!-- Right (RTL first col): Quarter Selector -->
         <v-col cols="12" md="4">
           <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-1.5">

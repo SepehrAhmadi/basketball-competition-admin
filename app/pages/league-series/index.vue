@@ -15,7 +15,7 @@
       </v-col>
     </v-row>
 
-    <v-row v-else dir="ltr" align="start">
+    <v-row v-else dir="ltr" class="align-start">
       <v-col
         v-if="
           hasPermission('league-series.create') ||
@@ -157,7 +157,7 @@
       >
         <v-card class="tw:rounded-xl! tw:mb-4!">
           <v-card-text>
-            <v-row align="center">
+            <v-row class="align-center">
               <v-col cols="12" sm="2"><BackBtn class="tw:w-full" /></v-col>
               <v-col cols="12" sm="4">
                 <v-text-field
@@ -235,7 +235,7 @@
             اطلاعاتی یافت نشد
           </div>
         </div>
-        <v-row v-else dense>
+        <v-row v-else density="compact">
           <v-col
             v-for="item in leagueSeriesStore.seriesList"
             :key="item.id"

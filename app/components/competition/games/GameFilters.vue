@@ -7,7 +7,7 @@
         <icon-filter class="tw:text-[20px]" />
         <div class="tw:text-[14px]! tw:font-bold!">فیلترها</div>
       </div>
-      <v-row align="center">
+      <v-row class="align-center">
         <v-col cols="12" md="3">
           <v-text-field
             v-model="filters.search"

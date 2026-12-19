@@ -70,7 +70,7 @@
       </div>
 
       <template v-else-if="pageState === 'ready' && league">
-        <v-row>
+        <v-row density="comfortable">
           <v-col cols="12" xl="7">
             <LeagueInfoCard
               v-model="activeView"

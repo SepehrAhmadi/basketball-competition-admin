@@ -228,7 +228,7 @@
           </v-col>
         </v-row>
 
-        <v-row class="tw:mt-1!">
+        <v-row density="comfortable" class="tw:mt-4!">
           <v-col :cols="gameFormMode === 'create' ? '12' : '6'">
             <v-btn
               block

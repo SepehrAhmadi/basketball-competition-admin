@@ -55,7 +55,7 @@
                     </v-chip>
                   </div>
 
-                  <v-row dense>
+                  <v-row density="compact">
                     <v-col
                       v-for="item in gameSummaryTiles"
                       :key="item.key"
@@ -100,7 +100,7 @@
                     </div>
                   </div>
 
-                  <v-row dense>
+                  <v-row density="compact">
                     <v-col
                       v-for="item in scoringSummaryTiles"
                       :key="item.key"

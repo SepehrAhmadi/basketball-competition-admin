@@ -129,7 +129,7 @@
             </v-chip>
           </div>
 
-          <v-row dense>
+          <v-row density="compact">
             <v-col cols="12" sm="6">
               <div class="tw:relative!">
                 <label
@@ -216,7 +216,7 @@
           <span>هنوز بازی‌ای برای این سری ثبت نشده است.</span>
         </div>
 
-        <v-row v-else dense>
+        <v-row v-else density="compact">
           <v-col v-for="game in games" :key="game.id" cols="12">
             <GameCard
               bordered

@@ -34,7 +34,7 @@
 
         <template v-else-if="teamDetail">
           <!-- Minimal stat tiles matching LeagueStatsCard -->
-          <v-row dense class="tw:mb-4!">
+          <v-row density="compact" class="tw:mb-4!">
             <v-col
               v-for="stat in summaryTiles"
               :key="stat.key"

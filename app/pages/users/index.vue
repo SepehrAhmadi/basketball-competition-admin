@@ -33,7 +33,7 @@
         <!-- ── Filters Card ── -->
         <v-card class="tw:rounded-xl! tw:mb-4!">
           <v-card-text>
-            <v-row align="center" justify="space-between">
+            <v-row class="align-center justify-space-between">
               <v-col cols="12" md="6" lg="5" xl="4">
                 <v-text-field v-model="query" variant="outlined" density="compact" hide-details dir="rtl"
                   @update:model-value="onSearchChange">
@@ -51,7 +51,7 @@
               </v-col>
             </v-row>
 
-            <v-row align="center" class="tw:mt-2!">
+            <v-row class="align-center tw:mt-2!">
               <v-col cols="6" md="3" lg="2" xl="2">
                 <v-autocomplete v-model="selectedRole" :items="dropdownStore.roles" item-title="label" item-value="value"
                   variant="outlined" density="compact" hide-details clearable dir="rtl" no-data-text="موردی یافت نشد"

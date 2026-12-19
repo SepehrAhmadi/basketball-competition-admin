@@ -112,7 +112,7 @@
           </v-alert>
         </div>
 
-        <v-row dense class="tw:mt-auto! tw:flex-none!">
+        <v-row density="compact" class="tw:mt-auto! tw:flex-none!">
           <!-- Publish / Unpublish -->
           <v-col v-if="perms.bracketsUpdate" cols="12" sm="6" lg="3">
             <v-tooltip

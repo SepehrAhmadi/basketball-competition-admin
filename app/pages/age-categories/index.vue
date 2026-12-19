@@ -21,7 +21,7 @@
         <!-- ── Toolbar card ── -->
         <v-card class="tw:rounded-xl! tw:mb-4!">
           <v-card-text>
-            <v-row align="center">
+            <v-row class="align-center">
               <v-col cols="12" sm="2">
                 <BackBtn class="tw:w-full!" />
               </v-col>
@@ -80,7 +80,7 @@
           </div>
         </div>
 
-        <v-row v-else dense>
+        <v-row v-else density="compact">
           <v-col
             v-for="item in ageCategoryStore.ageCategoryList"
             :key="item.id"
@@ -279,7 +279,7 @@
               <v-row
                 v-for="row in cutoffRows"
                 :key="row.key"
-                dense
+                density="compact"
                 class="tw:p-3 tw:mt-1!"
               >
                 <v-col cols="6">

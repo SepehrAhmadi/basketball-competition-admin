@@ -1,6 +1,6 @@
 <template>
   <div>
-    <v-row class="tw:my-2!">
+    <v-row density="comfortable" class="tw:mt-4!">
       <!-- Filters card -->
       <v-col cols="12" xl="7">
         <GameFilters
@@ -31,7 +31,7 @@
       type="warning"
       variant="tonal"
       density="compact"
-      class="tw:text-[12px]! tw:mb-4!"
+      class="tw:text-[12px]! tw:mt-4!"
     >
       <div class="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:flex-wrap">
         <span>{{ gameStore.gameLock.message }}</span>
@@ -66,7 +66,7 @@
     </div>
 
     <!-- Game cards -->
-    <v-row v-else dense>
+    <v-row v-else density="comfortable" class="tw:mt-4!">
       <v-col
         v-for="game in gameStore.gameList"
         :key="game.id"

@@ -18,7 +18,7 @@
         <!-- ── Toolbar card ── -->
         <v-card class="tw:rounded-xl! tw:mb-4!">
           <v-card-text>
-            <v-row align="center">
+            <v-row class="align-center">
               <v-col cols="12" sm="4" md="4" lg="12" xl="6">
                 <v-text-field
                   v-model="query"
@@ -151,7 +151,7 @@
           </div>
         </div>
 
-        <v-row v-else dense>
+        <v-row v-else density="compact">
           <v-col
             v-for="item in leagueStore.leagueList"
             :key="item.id"
@@ -859,7 +859,7 @@
                   </template>
                 </v-select>
 
-                <v-row dense class="tw:mt-3!">
+                <v-row density="compact" class="tw:mt-3!">
                   <v-col cols="6">
                     <v-text-field
                       v-model="formatForm.winPoints"

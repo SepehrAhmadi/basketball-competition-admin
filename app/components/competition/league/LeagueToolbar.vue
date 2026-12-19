@@ -1,7 +1,7 @@
 <template>
   <v-card class="tw:rounded-xl! tw:mb-4!">
     <v-card-text>
-      <v-row align="center">
+      <v-row class="align-center">
         <v-col cols="12" sm="2">
           <BackBtn class="tw:w-full!" />
         </v-col>
@@ -30,12 +30,12 @@
               <v-list-item v-bind="itemProps">
                 <template #append>
                   <v-chip
-                    v-if="item.raw.status"
+                    v-if="item.status"
                     size="x-small"
                     variant="tonal"
-                    :color="leagueStatusColor(item.raw.status)"
+                    :color="leagueStatusColor(item.status)"
                   >
-                    {{ leagueStatusLabel(item.raw.status) }}
+                    {{ leagueStatusLabel(item.status) }}
                   </v-chip>
                 </template>
               </v-list-item>

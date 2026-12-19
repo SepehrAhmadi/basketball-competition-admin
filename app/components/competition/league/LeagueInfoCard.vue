@@ -33,7 +33,7 @@
       </div>
 
       <!-- grid info -->
-      <v-row dense class="compact-chips">
+      <v-row density="compact" class="compact-chips">
         <v-col
           v-for="item in items"
           :key="item.key"
