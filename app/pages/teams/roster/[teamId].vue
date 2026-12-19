@@ -56,7 +56,7 @@
         <!-- ── toolbar ── -->
         <v-row>
           <v-col cols="12">
-            <v-row>
+            <v-row density="comfortable">
               <v-col cols="12" md="1" xl="1">
                 <TablePageSize v-model="pageSize" />
               </v-col>

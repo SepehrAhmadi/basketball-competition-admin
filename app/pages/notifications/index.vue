@@ -10,13 +10,13 @@
         <!-- ── Toolbar card ── -->
         <v-card class="tw:rounded-xl! tw:mb-4!">
           <v-card-text>
-            <v-row class="align-center justify-end">
+            <v-row density="comfortable" class="align-center justify-end">
               <v-col cols="6" sm="3" md="1">
                 <TablePageSize v-model="pageSize" />
               </v-col>
             </v-row>
 
-            <v-row class="align-center tw:mt-2!">
+            <v-row density="comfortable" class="align-center">
               <v-col cols="6" sm="4" md="3" lg="2">
                 <v-autocomplete
                   v-model="filterMode"

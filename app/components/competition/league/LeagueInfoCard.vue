@@ -55,46 +55,21 @@
         </v-col>
       </v-row>
     </div>
-
-    <!-- league action -->
-    <div
-      class="tw:flex tw:flex-wrap tw:items-center tw:justify-end tw:gap-2 tw:mt-4!"
-    >
-      <ViewSwitch
-        v-if="hasBothViews"
-        :model-value="modelValue"
-        :can-groups="canGroups"
-        :can-games="canGames"
-        :can-brackets="canBrackets"
-        @update:model-value="emit('update:modelValue', $event)"
-      />
-    </div>
   </v-card>
 </template>
 
 <script setup lang="ts">
-import ViewSwitch from "~/components/competition/league/ViewSwitch.vue";
-import type { CompetitionView } from "~/composables/competition/types";
 import { leagueStatusColor, leagueStatusLabel } from "~/utils/league/status";
 
 const props = defineProps<{
   league: any;
   format: string | null;
   isGroupedFormat: boolean;
-  hasBothViews: boolean;
-  canGroups?: boolean;
-  canGames?: boolean;
-  canBrackets?: boolean;
-  modelValue: CompetitionView;
   formatLabel: string;
   roundTypeLabel: string;
   qualifiersLabel: string;
   defaultQualifiers: number | null;
   minBirthDate: string;
-}>();
-
-const emit = defineEmits<{
-  (e: "update:modelValue", value: CompetitionView): void;
 }>();
 
 // Icons are auto-registered locally, so a string `is` cannot resolve them.

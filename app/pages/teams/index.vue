@@ -35,7 +35,7 @@
         <!-- ── Filters Card ── -->
         <v-card class="tw:rounded-xl! tw:mb-4!">
           <v-card-text>
-            <v-row class="align-center justify-space-between">
+            <v-row density="comfortable" class="align-center justify-space-between">
               <v-col cols="12" md="6" lg="5" xl="4">
                 <v-text-field
                   v-model="query"
@@ -61,7 +61,7 @@
               </v-col>
             </v-row>
 
-            <v-row class="align-center tw:mt-2!">
+            <v-row density="comfortable" class="align-center">
               <v-col cols="12" md="3" xl="2">
                 <v-autocomplete
                   v-model="selectedOrgId"

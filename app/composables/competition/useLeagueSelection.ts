@@ -32,6 +32,8 @@ export function useLeagueSelection(
 
   let leagueSearchTimeout: ReturnType<typeof setTimeout> | null = null;
   let loadedLeagueId: number | null = null;
+  let lastSelectedLabel: string | null = null;
+  let hasActiveSearch = false;
 
   const leagueLabel = (item: any) =>
     `${item.series?.name ?? "—"} — ${item.season?.name ?? "—"} — ${item.ageCategory?.name ?? "—"}`;
@@ -57,19 +59,28 @@ export function useLeagueSelection(
     return Number.isInteger(n) && n > 0 ? n : null;
   });
 
-  const loadLeagueOptions = (search?: string) =>
-    dropdownStore.getLeagueDropdown({
+  const loadLeagueOptions = (search?: string) => {
+    hasActiveSearch = Boolean(search?.trim());
+    return dropdownStore.getLeagueDropdown({
       page: 1,
       pageSize: 20,
       ...(search ? { search } : {}),
     });
+  };
 
   const onLeagueSearch = (text: string) => {
-    // Vuetify emits the chosen title right after a selection — ignore it.
+    // Vuetify may emit the chosen title right before or after a selection — ignore it.
     const selected = leagueOptions.value.find(
       (o: any) => o.value === selectedLeagueId.value,
     );
-    if (selected && text === selected.label) return;
+    const activeLabel =
+      selected?.label ?? (league.value ? leagueLabel(league.value) : null);
+    if (
+      (activeLabel && text === activeLabel) ||
+      (lastSelectedLabel && text === lastSelectedLabel)
+    ) {
+      return;
+    }
 
     if (leagueSearchTimeout) clearTimeout(leagueSearchTimeout);
     leagueSearchTimeout = setTimeout(() => {
@@ -78,6 +89,24 @@ export function useLeagueSelection(
   };
 
   const onLeagueSelect = (id: number | null) => {
+    if (leagueSearchTimeout) {
+      clearTimeout(leagueSearchTimeout);
+      leagueSearchTimeout = null;
+    }
+
+    if (id) {
+      const chosen = leagueOptions.value.find((o: any) => o.value === id);
+      lastSelectedLabel = chosen?.label ?? null;
+      if (hasActiveSearch) {
+        loadLeagueOptions();
+      }
+    } else {
+      lastSelectedLabel = null;
+      if (hasActiveSearch) {
+        loadLeagueOptions();
+      }
+    }
+
     const nextQuery: Record<string, string> = {};
     if (id) nextQuery.leagueId = String(id);
     if (ctx.activeView.value) nextQuery.view = ctx.activeView.value;

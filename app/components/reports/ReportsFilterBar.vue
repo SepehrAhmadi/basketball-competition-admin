@@ -10,16 +10,17 @@
       <v-card-text class="tw:p-4!">
         <v-row
           v-if="$slots.search || $slots['page-size']"
-          class="align-center justify-space-between tw:mb-2!"
+          density="comfortable"
+          class="align-center justify-space-between"
         >
           <slot name="search" />
           <slot name="page-size" />
         </v-row>
 
         <!-- Primary single-row toolbar -->
-        <v-row class="align-center">
+        <v-row density="comfortable" class="align-center">
           <v-col cols="12">
-            <v-row class="align-center">
+            <v-row density="comfortable" class="align-center">
               <slot name="prepend" />
 
             <v-col cols="6" sm="4" md="2">
@@ -120,8 +121,8 @@
       <!-- Collapsible advanced filters inside the same white card -->
       <v-expand-transition>
         <div v-show="expanded">
-          <v-divider class="tw:my-3!" />
-          <v-row density="compact" class="align-center">
+          <v-divider class="tw:my-4!" />
+          <v-row density="comfortable" class="align-center">
             <v-col cols="12" sm="6" md="3" lg="2">
               <v-autocomplete
                 v-model="local.seriesId"

@@ -18,7 +18,7 @@
         <!-- ── Toolbar card ── -->
         <v-card class="tw:rounded-xl! tw:mb-4!">
           <v-card-text>
-            <v-row class="align-center">
+            <v-row density="comfortable" class="align-center">
               <v-col cols="12" sm="4" md="4" lg="12" xl="6">
                 <v-text-field
                   v-model="query"

@@ -23,9 +23,15 @@
         :select-disabled="mutating"
         :refresh-disabled="!selectedLeagueId || mutating || isRefreshing"
         :refresh-loading="isRefreshing"
+        :active-view="activeView"
+        :show-view-switch="pageState === 'ready' && !!league && hasBothViews"
+        :can-groups="canGroups"
+        :can-games="canGames"
+        :can-brackets="canBrackets"
         @select="selection.onLeagueSelect($event)"
         @search="selection.onLeagueSearch($event)"
         @refresh="selection.onRefresh()"
+        @update:active-view="activeView = $event"
       />
 
       <!-- ── No league selected ── -->
@@ -73,14 +79,9 @@
         <v-row density="comfortable">
           <v-col cols="12" xl="7">
             <LeagueInfoCard
-              v-model="activeView"
               :league="league"
               :format="format"
               :is-grouped-format="isGroupedFormat"
-              :has-both-views="hasBothViews"
-              :can-groups="canGroups"
-              :can-games="canGames"
-              :can-brackets="canBrackets"
               :format-label="formatLabel"
               :round-type-label="roundTypeLabel"
               :qualifiers-label="qualifiersLabel"
