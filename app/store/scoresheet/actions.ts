@@ -4,10 +4,16 @@ import { useHandlerStore } from "../handler";
 
 type StateType = ReturnType<typeof useScoresheetState>;
 
+const SCORESHEET_REQUEST_TIMEOUT_MS = 15_000;
+
 export function useScoresheetActions(state: StateType) {
   const handlerStore = useHandlerStore();
-  const errorMessage = (err: any): string =>
-    err.response?.data?.message || "خطای سرور";
+  const errorMessage = (err: any): string => {
+    if (err?.code === "ECONNABORTED" || !err?.response) {
+      return "اتصال به سرور برقرار نشد یا زمان درخواست به پایان رسید. لطفاً اتصال اینترنت را بررسی کنید.";
+    }
+    return err.response?.data?.message || "خطای سرور";
+  };
 
   let latestRequest = 0;
 
@@ -17,28 +23,40 @@ export function useScoresheetActions(state: StateType) {
   const getScoresheet = (
     editionId: number | string,
     gameId: number | string,
+    options?: { silent?: boolean },
   ) => {
     const axios = useApi();
     const requestId = ++latestRequest;
-    state.loading.value = true;
-    state.loadError.value = false;
+    const silent = options?.silent ?? false;
+
+    if (!silent) {
+      state.loading.value = true;
+      state.loadError.value = false;
+    }
 
     return axios
-      .get(base(editionId, gameId))
+      .get(base(editionId, gameId), {
+        timeout: SCORESHEET_REQUEST_TIMEOUT_MS,
+      })
       .then((res) => {
         if (requestId !== latestRequest) return true;
         state.scoresheet.value = res.data.data ?? null;
+        state.loadError.value = false;
         return true;
       })
       .catch((err) => {
         console.log(err);
         if (requestId !== latestRequest) return false;
-        state.loadError.value = true;
-        handlerStore.setError(errorMessage(err));
+        if (!silent || !state.scoresheet.value) {
+          state.loadError.value = true;
+          handlerStore.setError(errorMessage(err));
+        }
         return false;
       })
       .finally(() => {
-        if (requestId === latestRequest) state.loading.value = false;
+        if (!silent && requestId === latestRequest) {
+          state.loading.value = false;
+        }
       });
   };
 
@@ -56,7 +74,12 @@ export function useScoresheetActions(state: StateType) {
     if (!silent) handlerStore.loadingBtn = true;
 
     return axios
-      .request({ method, url, ...(body !== undefined ? { data: body } : {}) })
+      .request({
+        method,
+        url,
+        timeout: SCORESHEET_REQUEST_TIMEOUT_MS,
+        ...(body !== undefined ? { data: body } : {}),
+      })
       .then((res) => {
         if (res.data?.data) {
           state.scoresheet.value = res.data.data;
