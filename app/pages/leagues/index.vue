@@ -280,7 +280,7 @@
                     size="small"
                     variant="tonal"
                     density="comfortable"
-                    class="tw:rounded-lg! tw:px-2.5! tw:text-[12px]!"
+                    class="tw:rounded-md! tw:px-2.5! tw:text-[12px]!"
                     @click="navigateTo(`/leagues/${item.id}/teams`)"
                   >
                     <icon-users class="tw:text-[15px] tw:ml-1!" />
@@ -292,7 +292,7 @@
                     size="small"
                     variant="tonal"
                     density="comfortable"
-                    class="tw:rounded-lg! tw:px-2.5! tw:text-[12px]!"
+                    class="tw:rounded-md! tw:px-2.5! tw:text-[12px]!"
                     @click="navigateTo(`/competition?leagueId=${item.id}`)"
                   >
                     <icon-cup class="tw:text-[15px] tw:ml-1!" />
@@ -310,7 +310,7 @@
                         size="small"
                         variant="tonal"
                         density="comfortable"
-                        class="tw:rounded-lg! tw:px-2.5! tw:text-[12px]!"
+                        class="tw:roundedmd! tw:px-2.5! tw:text-[12px]!"
                         @click="
                           navigateTo(
                             `/registration-requests?editionId=${item.id}&seriesId=${item.series?.id ?? ''}&seasonId=${item.season?.id ?? ''}&status=PENDING`,
