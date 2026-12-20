@@ -46,40 +46,40 @@
         <div
           v-for="(section, sectionIndex) in menuSections"
           :key="section.id"
-          class="tw:w-full tw:flex tw:flex-col tw:gap-1"
-          :class="{ 'tw:mt-3!': !rail && sectionIndex > 0 }"
+          class="tw:w-full tw:flex tw:flex-col section-group"
+          :class="{ 'section-group--spaced': !rail && sectionIndex > 0 }"
         >
-          <!-- static category divider when sidebar in rail mode -->
-          <div
-            v-if="rail && sectionIndex > 0"
-            class="tw:h-px tw:w-8 tw:mx-auto! tw:my-2! tw:bg-gray-200 tw:dark:bg-white/10"
-          />
+          <!-- static category header (only when expanded, non-collapsible) -->
+          <transition name="category-header">
+            <div v-if="section.title && !rail" class="category-header">
+              <div class="category-header__inner">
+                <div
+                  class="tw:flex tw:items-center tw:gap-1.5 tw:px-2.5! tw:pb-2! tw:select-none"
+                >
+                  <component
+                    v-if="section.icon"
+                    :is="section.icon"
+                    class="tw:text-[14px] tw:text-gray-400 tw:dark:text-gray-400 tw:shrink-0"
+                  />
+                  <span
+                    class="tw:text-[11px] tw:font-semibold tw:tracking-tight tw:text-gray-500 tw:dark:text-gray-400 tw:text-nowrap"
+                  >
+                    {{ section.title }}
+                  </span>
+                  <span
+                    class="tw:h-px tw:flex-1 tw:bg-gray-200/80 tw:dark:bg-white/10 tw:ms-1"
+                  />
+                </div>
+              </div>
+            </div>
+          </transition>
 
-          <!-- static category header (always visible, non-collapsible) -->
-          <div
-            v-if="section.title && !rail"
-            class="tw:flex tw:items-center tw:gap-1.5 tw:px-2.5! tw:pb-1! tw:select-none"
-          >
-            <component
-              v-if="section.icon"
-              :is="section.icon"
-              class="tw:text-[14px] tw:text-gray-400 tw:dark:text-gray-400 tw:shrink-0"
-            />
-            <span
-              class="tw:text-[11px] tw:font-semibold tw:tracking-tight tw:text-gray-500 tw:dark:text-gray-400 tw:text-nowrap"
+          <div class="tw:w-full tw:flex tw:flex-col tw:gap-1">
+            <div
+              v-for="item in section.items"
+              :key="item.id"
+              class="tw:w-full"
             >
-              {{ section.title }}
-            </span>
-            <span
-              class="tw:h-px tw:flex-1 tw:bg-gray-200/80 tw:dark:bg-white/10 tw:ms-1"
-            />
-          </div>
-
-          <div
-            v-for="item in section.items"
-            :key="item.id"
-            class="tw:w-full"
-          >
             <!-- main items -->
             <div
               v-tooltip:end="{ text: item.title, disabled: !rail }"
@@ -186,6 +186,7 @@
                 </div>
               </div>
             </transition>
+            </div>
           </div>
         </div>
       </div>
@@ -574,6 +575,48 @@ onBeforeUnmount(() => {
 .v-tooltip > .v-overlay__content {
   font-size: 12px !important;
   line-height: 1.6;
+}
+
+/* section spacing & category header transitions */
+.section-group {
+  margin-top: 0;
+  transition: margin-top 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.section-group--spaced {
+  margin-top: 12px;
+}
+
+.category-header {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.category-header__inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.category-header-enter-active,
+.category-header-leave-active {
+  transition:
+    grid-template-rows 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.15s ease,
+    transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.category-header-enter-from,
+.category-header-leave-to {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.category-header-enter-to,
+.category-header-leave-from {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
 }
 
 /* slide-text transition */
