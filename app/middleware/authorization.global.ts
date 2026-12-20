@@ -1,15 +1,18 @@
 import { useAuthStore } from "~/store/auth";
 import { useHandlerStore } from "~/store/handler";
 
-export default defineNuxtRouteMiddleware((to) => {
-  const token = useCookie("token").value;
-
+export default defineNuxtRouteMiddleware(async (to) => {
   const authStore = useAuthStore();
   const handlerStore = useHandlerStore();
 
-  // Boot plugin hasn't finished the silent resume attempt yet.
-  // Shouldn't normally happen (Nuxt awaits it), but safe to bail out.
-  if (!authStore.isReady) return;
+  // Bootstrap the session from the httpOnly refresh cookie on the client only
+  // (server-side requests can't send browser cookies).
+  if (!authStore.isReady) {
+    if (!import.meta.client) return;
+    await authStore.bootstrapSession();
+  }
+
+  const token = useCookie("token").value;
 
   // unauthorized (from axios plugin interceptor)
   if (handlerStore.unauthorized) {
