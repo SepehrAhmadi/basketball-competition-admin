@@ -41,106 +41,152 @@
       class="tw:bg-white! tw:dark:bg-primary-dark!"
     >
       <div
-        class="tw:flex tw:flex-col tw:justify-start tw:items-start tw:gap-2 tw:m-4.25! tw:mt-1!"
+        class="tw:flex tw:flex-col tw:justify-start tw:items-start tw:gap-1 tw:m-4.25! tw:mt-1! tw:pb-6!"
       >
         <div
-          v-for="(item, index) in menuItems"
-          :key="item.id"
-          class="tw:w-full"
+          v-for="(section, sectionIndex) in menuSections"
+          :key="section.id"
+          class="tw:w-full tw:flex tw:flex-col tw:gap-1"
+          :class="{ 'tw:mt-3!': !rail && sectionIndex > 0 }"
         >
-          <!-- main items -->
+          <!-- static category divider when sidebar in rail mode -->
           <div
-            v-tooltip:end="{ text: item.title, disabled: !rail }"
-            class="tw:relative tw:flex tw:justify-between tw:items-center tw:gap-2 tw:cursor-pointer tw:group tw:w-full tw:py-2! tw:px-2.5!"
-            :class="{
-              'tw:bg-gray-200! tw:dark:bg-secondary-dark! tw:rounded-lg tw:border-b tw:border-slate-400':
-                activeItem === item.id && !rail,
-            }"
-            @click="onMainItemClick(item)"
-          >
-            <div class="tw:flex tw:justify-center tw:items-center tw:gap-2">
-              <component
-                :is="item.icon"
-                class="tw:text-[20px] tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:transition tw:duration-150"
-              />
-              <transition name="slide-text">
-                <div
-                  class="tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:transition tw:duration-150 tw:text-[13px] tw:text-nowrap!"
-                  v-if="!rail"
-                >
-                  {{ item.title }}
-                </div>
-              </transition>
-            </div>
-            <div class="tw:flex tw:justify-center tw:items-center">
-              <icon-arrow-down
-                v-if="item.subItems && !rail"
-                class="tw:text-[16px] tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:transition tw:duration-150"
-                :class="{ 'tw:rotate-180': openGroup === item.id }"
-              />
-            </div>
+            v-if="rail && sectionIndex > 0"
+            class="tw:h-px tw:w-8 tw:mx-auto! tw:my-2! tw:bg-gray-200 tw:dark:bg-white/10"
+          />
 
-            <!-- active icon when slider in minimum size -->
-            <icon-circle
-              class="tw:hidden tw:text-[6px] tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:absolute tw:top-3.75"
-              :class="{
-                'tw:md:block!':
-                  rail && (activeItem === item.id || isAnySubItemActive(item)),
-                'tw:right-0': true,
-                'tw:left-0': false,
-              }"
+          <!-- static category header (always visible, non-collapsible) -->
+          <div
+            v-if="section.title && !rail"
+            class="tw:flex tw:items-center tw:gap-1.5 tw:px-2.5! tw:pb-1! tw:select-none"
+          >
+            <component
+              v-if="section.icon"
+              :is="section.icon"
+              class="tw:text-[14px] tw:text-gray-400 tw:dark:text-gray-400 tw:shrink-0"
+            />
+            <span
+              class="tw:text-[11px] tw:font-semibold tw:tracking-tight tw:text-gray-500 tw:dark:text-gray-400 tw:text-nowrap"
+            >
+              {{ section.title }}
+            </span>
+            <span
+              class="tw:h-px tw:flex-1 tw:bg-gray-200/80 tw:dark:bg-white/10 tw:ms-1"
             />
           </div>
 
-          <!-- wrapper div for subItems -->
-          <transition name="submenu">
+          <div
+            v-for="item in section.items"
+            :key="item.id"
+            class="tw:w-full"
+          >
+            <!-- main items -->
             <div
-              v-show="item.subItems && openGroup === item.id && !rail"
-              class="tw:flex tw:flex-col tw:gap-1"
+              v-tooltip:end="{ text: item.title, disabled: !rail }"
+              class="tw:relative tw:flex tw:justify-between tw:items-center tw:gap-2 tw:cursor-pointer tw:group tw:w-full tw:py-2! tw:px-2.5!"
+              :class="{
+                'tw:bg-gray-200! tw:dark:bg-secondary-dark! tw:rounded-lg tw:border-b tw:border-slate-400':
+                  activeItem === item.id && !rail,
+              }"
+              @click="onMainItemClick(item)"
             >
               <div
-                v-for="subItem in item.subItems"
-                :key="subItem.id"
-                class="tw:relative tw:flex tw:justify-between tw:items-center tw:gap-2 tw:cursor-pointer tw:group tw:w-full tw:py-2! tw:px-2.5!"
-                :class="{
-                  'tw:bg-gray-200! tw:dark:bg-secondary-dark! tw:rounded-lg tw:border-b tw:border-gray-300 tw:dark:border-gray-500':
-                    activeItem === subItem.id && !rail,
-                }"
-                @click="onSubItemClick(item as any, subItem)"
+                class="tw:flex tw:justify-start tw:items-center tw:gap-2 tw:flex-1 tw:min-w-0"
               >
-                <div class="tw:flex tw:justify-center tw:items-center tw:gap-3">
-                  <icon-arrow-down-left
-                    class="tw:text-[16px] tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:transition tw:duration-150"
-                  />
-                  <transition name="slide-text">
-                    <div
-                      v-if="!rail"
-                      class="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:w-full tw:min-w-0"
+                <component
+                  :is="item.icon"
+                  class="tw:text-[20px] tw:shrink-0 tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:transition tw:duration-150"
+                />
+                <transition name="slide-text">
+                  <div
+                    v-if="!rail"
+                    class="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:flex-1 tw:min-w-0"
+                  >
+                    <span
+                      class="tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:transition tw:duration-150 tw:text-[13px] tw:text-nowrap tw:truncate"
                     >
-                      <span
-                        class="tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:transition tw:duration-150 tw:text-[13px] tw:text-nowrap tw:truncate"
+                      {{ item.title }}
+                    </span>
+                    <span
+                      v-if="showPendingBadge(item.id)"
+                      class="tw:px-1.5! tw:py-0.5! tw:rounded-full tw:bg-red-500 tw:text-white tw:text-[10px] tw:font-bold tw:leading-none tw:shrink-0"
+                    >
+                      {{ pendingBadgeText }}
+                    </span>
+                  </div>
+                </transition>
+              </div>
+              <div
+                v-if="item.subItems && !rail"
+                class="tw:flex tw:justify-center tw:items-center tw:shrink-0"
+              >
+                <icon-arrow-down
+                  class="tw:text-[16px] tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:transition tw:duration-150"
+                  :class="{ 'tw:rotate-180': openGroup === item.id }"
+                />
+              </div>
+
+              <!-- pending dot when sidebar in rail mode -->
+              <span
+                v-if="rail && showPendingBadge(item.id)"
+                class="tw:absolute tw:top-1.5 tw:left-2.5 tw:w-2 tw:h-2 tw:rounded-full tw:bg-red-500"
+              />
+
+              <!-- active icon when slider in minimum size -->
+              <icon-circle
+                class="tw:hidden tw:text-[6px] tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:absolute tw:top-3.75"
+                :class="{
+                  'tw:md:block!':
+                    rail && (activeItem === item.id || isAnySubItemActive(item)),
+                  'tw:right-0': true,
+                  'tw:left-0': false,
+                }"
+              />
+            </div>
+
+            <!-- wrapper div for subItems -->
+            <transition name="submenu">
+              <div
+                v-show="item.subItems && openGroup === item.id && !rail"
+                class="tw:flex tw:flex-col tw:gap-1"
+              >
+                <div
+                  v-for="subItem in item.subItems"
+                  :key="subItem.id"
+                  class="tw:relative tw:flex tw:justify-between tw:items-center tw:gap-2 tw:cursor-pointer tw:group tw:w-full tw:py-2! tw:px-2.5!"
+                  :class="{
+                    'tw:bg-gray-200! tw:dark:bg-secondary-dark! tw:rounded-lg tw:border-b tw:border-gray-300 tw:dark:border-gray-500':
+                      activeItem === subItem.id && !rail,
+                  }"
+                  @click="onSubItemClick(item as any, subItem)"
+                >
+                  <div class="tw:flex tw:justify-center tw:items-center tw:gap-3">
+                    <icon-arrow-down-left
+                      class="tw:text-[16px] tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:transition tw:duration-150"
+                    />
+                    <transition name="slide-text">
+                      <div
+                        v-if="!rail"
+                        class="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:w-full tw:min-w-0"
                       >
-                        {{ subItem.title }}
-                      </span>
-                      <span
-                        v-if="
-                          subItem.id === 'registration-requests' &&
-                          registrationRequestStore.pendingCount > 0
-                        "
-                        class="tw:px-1.5! tw:py-0.5! tw:rounded-full tw:bg-red-500 tw:text-white tw:text-[10px] tw:font-bold tw:leading-none tw:shrink-0"
-                      >
-                        {{
-                          registrationRequestStore.pendingCount > 99
-                            ? "99+"
-                            : registrationRequestStore.pendingCount
-                        }}
-                      </span>
-                    </div>
-                  </transition>
+                        <span
+                          class="tw:text-secondary-dark tw:dark:text-white! tw:group-hover:text-gray-900! tw:dark:group-hover:text-gray-100! tw:transition tw:duration-150 tw:text-[13px] tw:text-nowrap tw:truncate"
+                        >
+                          {{ subItem.title }}
+                        </span>
+                        <span
+                          v-if="showPendingBadge(subItem.id)"
+                          class="tw:px-1.5! tw:py-0.5! tw:rounded-full tw:bg-red-500 tw:text-white tw:text-[10px] tw:font-bold tw:leading-none tw:shrink-0"
+                        >
+                          {{ pendingBadgeText }}
+                        </span>
+                      </div>
+                    </transition>
+                  </div>
                 </div>
               </div>
-            </div>
-          </transition>
+            </transition>
+          </div>
         </div>
       </div>
     </v-navigation-drawer>
@@ -157,6 +203,17 @@ import usersIcon from "../icon/users.vue";
 import layerIcon from "../icon/layer.vue";
 import cupIcon from "../icon/cup.vue";
 import chartIcon from "../icon/chart.vue";
+import databaseIcon from "../icon/database.vue";
+import boxIcon from "../icon/box.vue";
+import listIcon from "../icon/list.vue";
+import documentsIcon from "../icon/documents.vue";
+import documentAddIcon from "../icon/documentAdd.vue";
+import userCircleIcon from "../icon/userCircle.vue";
+import rowChartIcon from "../icon/rowChart.vue";
+import pieChartIcon from "../icon/pieChart.vue";
+import documentIcon from "../icon/document.vue";
+import fileCheckIcon from "../icon/fileCheck.vue";
+import lockIcon from "../icon/lock.vue";
 import { useRegistrationRequestStore } from "~/store/registrationRequest";
 
 const isDesktop = ref(false);
@@ -195,100 +252,216 @@ interface MainItem {
   title: string;
   icon: Component;
   routeName?: string;
+  permission?: string;
   subItems?: SubItem[] | null;
 }
-const menuItems = computed(() => {
-  const items: MainItem[] = [
-    {
-      id: "dashboard",
-      title: "داشبورد",
-      icon: dashboardIcon,
-      routeName: "index",
-      subItems: null,
-    },
-    {
-      id: "seasons",
-      title: "مدیریت فصل ها",
-      icon: dateIcon,
-      routeName: "seasons",
-      subItems: null,
-    },
-    {
-      id: "age-categories",
-      title: "مدیریت رده‌های سنی",
-      icon: alignRight,
-      routeName: "age-categories",
-      subItems: null,
-    },
 
+interface MenuSection {
+  id: string;
+  title?: string;
+  icon?: Component;
+  items: MainItem[];
+}
+
+const pendingBadgeText = computed(() =>
+  registrationRequestStore.pendingCount > 99
+    ? "99+"
+    : String(registrationRequestStore.pendingCount),
+);
+
+function showPendingBadge(id: string) {
+  return (
+    id === "registration-requests" && registrationRequestStore.pendingCount > 0
+  );
+}
+
+const menuSections = computed<MenuSection[]>(() => {
+  const sections: MenuSection[] = [
     {
-      id: "organizations",
-      title: "مدیریت سازمان ها",
-      icon: buildingIcon,
-      routeName: "organizations",
-      subItems: null,
+      id: "overview-section",
+      items: [
+        {
+          id: "dashboard",
+          title: "داشبورد",
+          icon: dashboardIcon,
+          routeName: "index",
+          subItems: null,
+        },
+      ],
     },
     {
-      id: "teams",
-      title: "مدیریت تیم‌ها",
-      icon: checkShield,
-      routeName: "teams",
-      subItems: null,
+      id: "base-info-section",
+      title: "اطلاعات پایه",
+      icon: databaseIcon,
+      items: [
+        {
+          id: "seasons",
+          title: "مدیریت فصل‌ها",
+          icon: dateIcon,
+          routeName: "seasons",
+          permission: "seasons.view",
+          subItems: null,
+        },
+        {
+          id: "age-categories",
+          title: "مدیریت رده‌های سنی",
+          icon: alignRight,
+          routeName: "age-categories",
+          permission: "age-categories.view",
+          subItems: null,
+        },
+      ],
     },
     {
-      id: "league-management",
+      id: "entities-section",
+      title: "سازمان‌ها و تیم‌ها",
+      icon: boxIcon,
+      items: [
+        {
+          id: "organizations",
+          title: "مدیریت سازمان‌ها",
+          icon: buildingIcon,
+          routeName: "organizations",
+          permission: "organizations.view",
+          subItems: null,
+        },
+        {
+          id: "teams",
+          title: "مدیریت تیم‌ها",
+          icon: checkShield,
+          routeName: "teams",
+          permission: "teams.view",
+          subItems: null,
+        },
+      ],
+    },
+    {
+      id: "league-section",
       title: "مدیریت لیگ",
       icon: layerIcon,
-      subItems: [
-        { id: "league-series", title: "مدیریت لیگ‌ها", routeName: "league-series", permission: "league-series.view" },
-        { id: "league-editions", title: "مدیریت دوره‌های لیگ", routeName: "leagues", permission: "leagues.view" },
-        { id: "registration-requests", title: "درخواست‌های ثبت‌نام", routeName: "registration-requests", permission: "league-registrations.view" },
+      items: [
+        {
+          id: "league-series",
+          title: "مدیریت لیگ‌ها",
+          icon: listIcon,
+          routeName: "league-series",
+          permission: "league-series.view",
+          subItems: null,
+        },
+        {
+          id: "league-editions",
+          title: "مدیریت دوره‌های لیگ",
+          icon: documentsIcon,
+          routeName: "leagues",
+          permission: "leagues.view",
+          subItems: null,
+        },
+        {
+          id: "registration-requests",
+          title: "درخواست‌های ثبت‌نام",
+          icon: documentAddIcon,
+          routeName: "registration-requests",
+          permission: "league-registrations.view",
+          subItems: null,
+        },
       ],
     },
     {
-      id: "competition",
-      title: "مدیریت مسابقات",
+      id: "competition-section",
+      title: "مسابقات",
       icon: cupIcon,
-      routeName: "competition",
-      subItems: null,
+      items: [
+        {
+          id: "competition",
+          title: "مدیریت مسابقات",
+          icon: cupIcon,
+          routeName: "competition",
+          permission: "competition.view",
+          subItems: null,
+        },
+      ],
     },
     {
-      id: "reports",
+      id: "reports-section",
       title: "گزارشات",
       icon: chartIcon,
-      subItems: [
-        { id: "reports-players", title: "گزارش بازیکنان", routeName: "reports-players", permission: "reports.view" },
-        { id: "reports-teams", title: "گزارش تیم‌ها", routeName: "reports-teams", permission: "reports.view" },
-        { id: "reports-competitions", title: "مسابقات و لیگ‌ها", routeName: "reports-competitions", permission: "reports.view" },
-        { id: "reports-organizations", title: "گزارش سازمان‌ها", routeName: "reports-organizations", permission: "reports.view" },
-        { id: "reports-audit", title: "ممیزی و کنترل کیفیت", routeName: "reports-audit", permission: "reports.audit.view" },
+      items: [
+        {
+          id: "reports-players",
+          title: "گزارش بازیکنان",
+          icon: userCircleIcon,
+          routeName: "reports-players",
+          permission: "reports.view",
+          subItems: null,
+        },
+        {
+          id: "reports-teams",
+          title: "گزارش تیم‌ها",
+          icon: rowChartIcon,
+          routeName: "reports-teams",
+          permission: "reports.view",
+          subItems: null,
+        },
+        {
+          id: "reports-competitions",
+          title: "مسابقات و لیگ‌ها",
+          icon: pieChartIcon,
+          routeName: "reports-competitions",
+          permission: "reports.view",
+          subItems: null,
+        },
+        {
+          id: "reports-organizations",
+          title: "گزارش سازمان‌ها",
+          icon: documentIcon,
+          routeName: "reports-organizations",
+          permission: "reports.view",
+          subItems: null,
+        },
+        {
+          id: "reports-audit",
+          title: "ممیزی و کنترل کیفیت",
+          icon: fileCheckIcon,
+          routeName: "reports-audit",
+          permission: "reports.audit.view",
+          subItems: null,
+        },
       ],
     },
     {
-      id: "users",
-      title: "مدیریت کاربران",
-      icon: usersIcon,
-      routeName: "users",
-      subItems: null,
+      id: "access-section",
+      title: "کاربران و دسترسی",
+      icon: lockIcon,
+      items: [
+        {
+          id: "users",
+          title: "مدیریت کاربران",
+          icon: usersIcon,
+          routeName: "users",
+          permission: "users.view",
+          subItems: null,
+        },
+      ],
     },
   ];
 
-  return items.flatMap((item) => {
-    if (item.id === "league-management" || item.id === "reports") {
-      const subItems = item.subItems?.filter(
-        (sub) => sub.permission && hasPermission(sub.permission),
-      );
-      return subItems?.length ? [{ ...item, subItems }] : [];
-    }
-    if (item.id === "users") return hasPermission("users.view") ? [item] : [];
-    if (item.id === "organizations") return hasPermission("organizations.view") ? [item] : [];
-    if (item.id === "seasons") return hasPermission("seasons.view") ? [item] : [];
-    if (item.id === "age-categories")
-      return hasPermission("age-categories.view") ? [item] : [];
-    if (item.id === "teams") return hasPermission("teams.view") ? [item] : [];
-    if (item.id === "competition") return hasPermission("competition.view") ? [item] : [];
-    return [item];
-  });
+  return sections
+    .map((section) => {
+      const items = section.items.flatMap((item) => {
+        if (item.subItems?.length) {
+          const subItems = item.subItems.filter(
+            (sub) => !sub.permission || hasPermission(sub.permission),
+          );
+          return subItems.length ? [{ ...item, subItems }] : [];
+        }
+        if (item.permission && !hasPermission(item.permission)) {
+          return [];
+        }
+        return [item];
+      });
+      return { ...section, items };
+    })
+    .filter((section) => section.items.length > 0);
 });
 
 function updateIsDesktop() {
@@ -337,10 +510,11 @@ function isAnySubItemActive(item: any) {
 }
 
 watch(
-  () => route.name,
+  [() => route.name, menuSections],
   () => {
     const currentName = String(route.name ?? "");
-    for (const item of menuItems.value) {
+    const allItems = menuSections.value.flatMap((section) => section.items);
+    for (const item of allItems) {
       if (
         item.routeName &&
         (item.routeName === currentName ||

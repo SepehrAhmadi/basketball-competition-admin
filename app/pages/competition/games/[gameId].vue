@@ -51,7 +51,7 @@
           class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
           :loading="scoresheetStore.loading"
           :disabled="scoresheetStore.loading"
-          @click="load"
+          @click="load()"
         >
           <icon-refresh class="tw:text-[18px]" />
           <span class="tw:mr-1!">تلاش دوباره</span>
@@ -78,7 +78,7 @@
         @undo="onUndo"
         @open-finish="finishDialogOpen = true"
         @save-manual="manualTableRef?.submit()"
-        @refresh="load"
+        @refresh="load()"
       />
 
       <!-- Active locks & issues -->
@@ -222,6 +222,7 @@ import StartersDialog from "~/components/competition/scoresheet/dialogs/Starters
 import FinishGameDialog from "~/components/competition/scoresheet/dialogs/FinishGameDialog.vue";
 
 const route = useRoute();
+const { $socket } = useNuxtApp();
 const scoresheetStore = useScoresheetStore();
 const dropdownStore = useDropdownStore();
 const handlerStore = useHandlerStore();
@@ -376,10 +377,39 @@ const syncSelection = (s: any) => {
   }
 };
 
-const load = async () => {
-  if (!canView.value || !validParams.value || scoresheetStore.loading) return;
-  const ok = await scoresheetStore.getScoresheet(editionId.value, gameId.value);
+const load = async (options?: { silent?: boolean }) => {
+  const silent = options?.silent ?? false;
+  if (!canView.value || !validParams.value) return;
+  if (!silent && scoresheetStore.loading) return;
+  const ok = await scoresheetStore.getScoresheet(
+    editionId.value,
+    gameId.value,
+    { silent },
+  );
   if (ok) syncSelection(scoresheetStore.scoresheet);
+};
+
+// Re-sync silently after network or socket reconnect to recover any missed updates
+let sawSocketDisconnect = false;
+
+const resyncAfterReconnect = () => {
+  if (!canView.value || !validParams.value || scoresheetStore.mutating) return;
+  void load({ silent: Boolean(scoresheet.value) });
+};
+
+const onWindowOnline = () => {
+  resyncAfterReconnect();
+};
+
+const onSocketDisconnect = () => {
+  sawSocketDisconnect = true;
+};
+
+const onSocketConnect = () => {
+  if (sawSocketDisconnect || !scoresheet.value || scoresheetStore.loadError) {
+    sawSocketDisconnect = false;
+    resyncAfterReconnect();
+  }
 };
 
 const onChangePeriod = (period: number) => {
@@ -495,6 +525,20 @@ onMounted(() => {
     loadEventTypes();
   }
   load();
+
+  window.addEventListener("online", onWindowOnline);
+  if ($socket) {
+    $socket.on("disconnect", onSocketDisconnect);
+    $socket.on("connect", onSocketConnect);
+  }
 });
-onUnmounted(() => scoresheetStore.resetScoresheet());
+
+onUnmounted(() => {
+  window.removeEventListener("online", onWindowOnline);
+  if ($socket) {
+    $socket.off("disconnect", onSocketDisconnect);
+    $socket.off("connect", onSocketConnect);
+  }
+  scoresheetStore.resetScoresheet();
+});
 </script>

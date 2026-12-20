@@ -11,15 +11,22 @@
 </template>
 
 <script setup lang="ts">
-import { useAuthStore } from "~/store/auth";
+import { useHandlerStore } from "~/store/handler";
 
-const authStore = useAuthStore();
+const handlerStore = useHandlerStore();
+const route = useRoute();
 
-// Bootstrap the session from the httpOnly refresh cookie.
-// Must run on the client only — server-side requests can't send browser cookies,
-// so the refresh would fail and clear the token.
+// Redirect immediately when a runtime 401 refresh fails (set by axios plugin).
 if (import.meta.client) {
-  await authStore.bootstrapSession();
+  watch(
+    () => handlerStore.unauthorized,
+    (isUnauthorized) => {
+      if (isUnauthorized && route.path !== "/auth") {
+        handlerStore.clearFlags();
+        void navigateTo("/auth");
+      }
+    },
+  );
 }
 </script>
 
