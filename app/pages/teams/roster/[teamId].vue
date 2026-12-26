@@ -33,15 +33,10 @@
                   }}
                 </div>
                 <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-2 tw:text-[11px] tw:text-color-lighter">
-                  <span>فصل انتخاب‌شده: {{ seasonLabel || "—" }}</span>
+                  <span>ترکیب فعلی تیم</span>
                   <template v-if="rosterAgeCategory">
                     <span>|</span>
                     <span>رده سنی: {{ rosterAgeCategory.name }}</span>
-                    <span>|</span>
-                    <span v-if="rosterAgeCategory.minBirthDate">
-                      حداقل تاریخ تولد: {{ rosterAgeCategory.minBirthDate }}
-                    </span>
-                    <span v-else>حدنصاب سنی این فصل ثبت نشده</span>
                   </template>
                 </div>
               </div>
@@ -79,27 +74,6 @@
                     />
                   </template>
                 </v-text-field>
-              </v-col>
-
-              <!-- season filter — visible only after a season is chosen -->
-              <v-col v-if="selectedSeasonId !== null" cols="6" md="3" xl="2">
-                <v-autocomplete
-                  v-model="selectedSeasonId"
-                  :items="dropdownStore.seasonsResult"
-                  item-title="label"
-                  item-value="value"
-                  variant="outlined"
-                  density="compact"
-                  hide-details
-                  clearable
-                  dir="rtl"
-                  no-data-text="موردی یافت نشد"
-                  @update:model-value="onSeasonFilterChange"
-                >
-                  <template #label>
-                    <span class="tw:text-[12px]">فصل</span>
-                  </template>
-                </v-autocomplete>
               </v-col>
 
               <!-- role filter — from /dropdowns/team-member-roles -->
@@ -141,7 +115,6 @@
         <v-row>
           <v-col cols="12">
             <GeneralDataTable
-              v-if="selectedSeasonId !== null"
               v-model:page="page"
               v-model:items-per-page="pageSize"
               :items="teamStore.rosterList"
@@ -263,73 +236,10 @@
                 </tr>
               </template>
             </GeneralDataTable>
-
-            <!-- no season chosen yet -->
-            <v-card v-else class="tw:rounded-xl!">
-              <v-card-text
-                class="tw:text-center tw:text-color-lighter tw:text-[14px]! tw:py-16!"
-              >
-                برای مشاهده لیست، ابتدا فصل را انتخاب کنید.
-              </v-card-text>
-            </v-card>
           </v-col>
         </v-row>
       </v-col>
     </v-row>
-
-    <!-- ─── Season Picker Dialog ─── -->
-    <v-dialog
-      v-model="seasonDialogOpen"
-      persistent
-      max-width="430"
-      dir="rtl"
-      class="blur-dialog"
-    >
-      <v-card rounded="lg">
-        <v-card-title
-          class="tw:bg-secondary-dark tw:dark:bg-primary-dark! tw:mb-3!"
-        >
-          <div class="tw:flex tw:justify-center tw:items-center tw:pt-1!">
-            <div class="tw:text-[14px]! tw:text-white">انتخاب فصل</div>
-          </div>
-        </v-card-title>
-
-        <v-card-text>
-          <div class="tw:text-[13px] tw:text-color-lighter tw:mb-5! text-center">
-            برای مشاهده لیست اعضای تیم، ابتدا فصل مورد نظر را انتخاب کنید.
-          </div>
-          <v-select
-            v-model="seasonChoice"
-            :items="dropdownStore.seasonsResult"
-            item-title="label"
-            item-value="value"
-            variant="outlined"
-            density="compact"
-            hide-details
-            dir="rtl"
-            no-data-text="موردی یافت نشد"
-          >
-            <template #label>
-              <span class="tw:text-[12px]">فصل</span>
-              <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]">
-                (الزامی)
-              </span>
-            </template>
-          </v-select>
-        </v-card-text>
-
-        <v-card-actions class="tw:justify-end! tw:px-4! tw:pb-4!">
-          <v-btn
-            class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md! tw:px-4!"
-            :disabled="!seasonChoice"
-            @click="confirmSeason"
-          >
-            <icon-check class="tw:text-[18px]" />
-            <span class="tw:mr-1! tw:text-[12px]! tw:px-2!">تایید</span>
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
 
     <!-- ─── Delete Confirm Dialog ─── -->
     <v-dialog
@@ -469,23 +379,6 @@
                 </v-select>
               </v-col>
 
-              <v-col
-                v-if="dialogMode === 'create' && form.role === 'PLAYER' && hasSeasonCutoff"
-                cols="12"
-              >
-                <v-switch
-                  v-model="onlyEligiblePlayers"
-                  color="secondary"
-                  density="compact"
-                  hide-details
-                  @update:model-value="onEligibleFilterChange"
-                >
-                  <template #label>
-                    <span class="tw:text-[12px]">فقط بازیکنان واجد شرایط سنی</span>
-                  </template>
-                </v-switch>
-              </v-col>
-
               <v-col v-if="dialogMode === 'create'" cols="12">
                 <v-autocomplete
                   v-model="form.userId"
@@ -621,48 +514,9 @@ watchEffect(() => {
   setPageTitle("لیست اعضای تیم");
 });
 
-// ─── Season selection ──
-// The dialog opens on every mount — the chosen season is never persisted.
-const seasonDialogOpen = ref<boolean>(false);
-const seasonChoice = ref<string | number | null>(null);
-const selectedSeasonId = ref<string | number | null>(null);
-
-const seasonLabel = computed(
-  () =>
-    dropdownStore.seasonsResult.find((s) => s.value === selectedSeasonId.value)
-      ?.label ?? "",
-);
-
 const rosterAgeCategory = computed(
   () => teamStore.rosterAgeCategory ?? teamStore.teamDetail?.ageCategory ?? null,
 );
-const hasSeasonCutoff = computed(() =>
-  Boolean(teamStore.rosterAgeCategory?.id && teamStore.rosterAgeCategory?.minBirthDate),
-);
-
-const confirmSeason = () => {
-  if (!seasonChoice.value) {
-    handlerStore.setError("لطفا فصل مورد نظر را انتخاب کنید.");
-    return;
-  }
-
-  selectedSeasonId.value = seasonChoice.value;
-  seasonDialogOpen.value = false;
-  page.value = 1;
-  loadRoster();
-};
-
-// Clearing the toolbar filter re-opens the dialog.
-const onSeasonFilterChange = (value: string | number | null) => {
-  if (value === null || value === undefined) {
-    seasonChoice.value = null;
-    seasonDialogOpen.value = true;
-    return;
-  }
-
-  page.value = 1;
-  loadRoster();
-};
 
 // ─── Role filter (toolbar) ──
 const selectedRole = ref<string | null>(null);
@@ -765,13 +619,10 @@ let lastLoadedKey = `${page.value}:${pageSize.value}`;
 const listLoading = ref<boolean>(false);
 
 const loadRoster = () => {
-  if (selectedSeasonId.value === null) return;
-
   lastLoadedKey = `${page.value}:${pageSize.value}`;
   listLoading.value = true;
 
   const params: Record<string, any> = {
-    seasonId: selectedSeasonId.value,
     page: page.value,
     pageSize: pageSize.value,
   };
@@ -808,15 +659,9 @@ const confirmDelete = (item: any) => {
 };
 
 const onDeleteConfirm = () => {
-  if (selectedSeasonId.value === null) {
-    handlerStore.setError("ابتدا فصل مورد نظر را انتخاب کنید.");
-    return;
-  }
   if (!deleteTarget.value) return;
   teamStore
-    .removeRosterMember(teamId.value, deleteTarget.value.id, {
-      seasonId: selectedSeasonId.value,
-    })
+    .removeRosterMember(teamId.value, deleteTarget.value.id)
     .then((ok) => {
       if (!ok) return;
       deleteDialogOpen.value = false;
@@ -848,7 +693,6 @@ const resetForm = () => {
 // ─── Role-first user dropdown ──
 // Users are filtered by the selected role: COACH → ?role=COACH, PLAYER → ?role=PLAYER.
 const usersLoading = ref<boolean>(false);
-const onlyEligiblePlayers = ref<boolean>(true);
 
 const selectedUserAdvisory = computed(() => {
   if (dialogMode.value !== "create" || !form.userId) return null;
@@ -864,33 +708,11 @@ const loadUsersByRole = (role: string | null | undefined) => {
     return Promise.resolve();
   }
   usersLoading.value = true;
-  const params: {
-    ageCategoryId?: number;
-    seasonId?: number | string;
-    onlyEligible?: string;
-  } = {};
-  if (
-    role === "PLAYER" &&
-    teamStore.rosterAgeCategory?.id &&
-    selectedSeasonId.value &&
-    teamStore.rosterAgeCategory?.minBirthDate
-  ) {
-    params.ageCategoryId = teamStore.rosterAgeCategory.id;
-    params.seasonId = selectedSeasonId.value;
-    params.onlyEligible = onlyEligiblePlayers.value ? "true" : "false";
-  }
-  return dropdownStore.getRosterUsersDropdown(role, params).finally(() => {
-    usersLoading.value = false;
-  });
-};
-
-const onEligibleFilterChange = () => {
-  if (onlyEligiblePlayers.value && selectedUserAdvisory.value) {
-    form.userId = null;
-  }
-  if (dialogMode.value === "create" && form.role === "PLAYER") {
-    loadUsersByRole("PLAYER");
-  }
+  return dropdownStore
+    .getRosterUsersDropdown(role, { teamId: teamId.value })
+    .finally(() => {
+      usersLoading.value = false;
+    });
 };
 
 const onFormRoleChange = (role: string | null) => {
@@ -901,15 +723,9 @@ const onFormRoleChange = (role: string | null) => {
 };
 
 const openCreateDialog = () => {
-  if (selectedSeasonId.value === null) {
-    handlerStore.setError("ابتدا فصل مورد نظر را انتخاب کنید.");
-    return;
-  }
-
   dialogMode.value = "create";
   editingId.value = null;
   editingLock.value = null;
-  onlyEligiblePlayers.value = true;
   resetForm();
   dropdownStore.rosterUsersResult = [];
   dialogOpen.value = true;
@@ -953,7 +769,6 @@ const onDialogSubmit = () => {
     if (isCreate) {
       const payload: Record<string, any> = {
         userId: form.userId,
-        seasonId: selectedSeasonId.value,
         role: form.role,
         isHeadCoach: form.role === "COACH" ? form.isHeadCoach : false,
       };
@@ -966,7 +781,6 @@ const onDialogSubmit = () => {
       });
     } else {
       const payload: Record<string, any> = {
-        seasonId: selectedSeasonId.value,
         role: form.role,
         jerseyNumber: hasJersey ? Number(form.jerseyNumber) : null,
         isHeadCoach: form.role === "COACH" ? form.isHeadCoach : false,
@@ -988,18 +802,12 @@ onMounted(() => {
   if (!hasPermission("roster.view")) return;
   teamStore.getTeamById(teamId.value);
 
-  if (dropdownStore.seasonsResult.length === 0) {
-    dropdownStore.getSeasons();
-  }
   if (dropdownStore.teamMemberRoles.length === 0) {
     dropdownStore.getTeamMemberRoles();
   }
 
   dropdownStore.rosterUsersResult = [];
-
-  seasonChoice.value = null;
-  selectedSeasonId.value = null;
-  seasonDialogOpen.value = true;
+  loadRoster();
 });
 </script>
 
