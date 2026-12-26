@@ -136,6 +136,7 @@ export function useDropdownActions(state: StateType) {
       search?: string;
       page?: number;
       pageSize?: number;
+      teamId?: number | string;
       ageCategoryId?: number;
       seasonId?: number | string;
       onlyEligible?: string;

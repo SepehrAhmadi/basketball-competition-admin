@@ -621,14 +621,14 @@
           >
             <icon-row-chart class="tw:text-color-lighter tw:text-[35px]" />
             <div class="tw:text-color-lighter tw:text-[14px]">
-              عضوی برای این تیم در فصل لیگ یافت نشد
+              عضوی برای این تیم یافت نشد
             </div>
           </div>
 
           <div v-else class="tw:flex tw:flex-col tw:gap-2">
             <div
               v-for="person in people"
-              :key="person.teamSeasonMemberId"
+              :key="personKey(person)"
               class="tw:flex tw:items-center tw:gap-3 tw:rounded-lg tw:border-2 tw:p-2! tw:transition"
               :class="[
                 person.selected
@@ -682,7 +682,7 @@
                       size="small"
                       variant="text"
                       :color="person.selected ? 'success' : 'default'"
-                      :loading="busyId === person.teamSeasonMemberId"
+                      :loading="busyId !== null && busyId === personKey(person)"
                       :disabled="isLocked(person) || busyId !== null"
                       :aria-label="
                         person.selected ? 'حذف از ترکیب' : 'افزودن به ترکیب'
@@ -910,8 +910,13 @@ const rosterTotal = ref<number>(0);
 const people = ref<any[]>([]);
 const busyId = ref<number | null>(null);
 
+const isFinishedLeague = computed(() => editionInfo.value?.status === "FINISHED");
+
+const personKey = (person: any): number =>
+  Number(person.teamMemberId ?? person.leagueTeamMemberId ?? person.id ?? person.userId);
+
 const isLocked = (person: any): boolean => {
-  if (rosterLock.value) return true;
+  if (isFinishedLeague.value || rosterLock.value) return true;
   if (person.selected) return !hasPermission("league-roster.delete");
   if (person.role !== "COACH" && addPlayersLock.value) return true;
   return !person.eligible || !hasPermission("league-roster.create");
@@ -921,6 +926,43 @@ const loadRoster = async () => {
   if (!rosterTarget.value) return;
   leagueStore.rosterLoading = true;
   try {
+    if (isFinishedLeague.value) {
+      const res = await leagueStore.getLeagueMembers(
+        leagueId.value,
+        rosterTarget.value.id,
+        {
+          page: 1,
+          pageSize: 100,
+          ...(rosterRole.value ? { role: rosterRole.value } : {}),
+        },
+      );
+      const term = rosterSearch.value.trim().toLowerCase();
+      const normalized = res.items
+        .map((m: any) => ({
+          ...m,
+          leagueTeamMemberId: m.id,
+          selected: true,
+          eligible: true,
+          ineligibility: null,
+        }))
+        .filter((m: any) => {
+          if (!term) return true;
+          return (
+            String(m.fullName ?? "").toLowerCase().includes(term) ||
+            String(m.phone ?? "").toLowerCase().includes(term)
+          );
+        });
+      people.value = normalized;
+      rosterTotal.value = normalized.length;
+      rosterLock.value = res.rosterLock;
+      addPlayersLock.value = res.addPlayersLock ?? null;
+      rosterPlayersCount.value = res.playersCount ?? 0;
+      rosterMinPlayers.value = res.minPlayersPerTeam ?? null;
+      rosterMaxPlayers.value = res.maxPlayersPerTeam ?? null;
+      rosterIssues.value = res.issues ?? [];
+      return;
+    }
+
     const res = await leagueStore.getRosterCandidates(
       leagueId.value,
       rosterTarget.value.id,
@@ -967,9 +1009,9 @@ const onRosterOptionsChange = (options: { page: number; itemsPerPage: number }) 
 };
 
 const toggle = async (person: any) => {
-  if (rosterLock.value) return;
-  const tsmId = person.teamSeasonMemberId;
-  busyId.value = tsmId;
+  if (isFinishedLeague.value || rosterLock.value) return;
+  const tmId = person.teamMemberId;
+  busyId.value = personKey(person);
   try {
     if (person.selected) {
       const memberId = person.leagueTeamMemberId;
@@ -982,10 +1024,11 @@ const toggle = async (person: any) => {
       if (!ok) return;
       await loadRoster();
     } else {
+      if (!tmId) return;
       const created = await leagueStore.addRosterMembers(
         leagueId.value,
         rosterTarget.value.id,
-        [tsmId],
+        [tmId],
       );
       if (!created) return;
       await loadRoster();

@@ -352,8 +352,10 @@ export function useLeagueActions(state: StateType) {
   const getLeagueMembers = (
     leagueId: number | string,
     leagueTeamId: number,
+    params?: { page?: number; pageSize?: number; role?: string },
   ): Promise<{
     items: any[];
+    total: number;
     playersCount: number;
     minPlayersPerTeam: number | null;
     maxPlayersPerTeam: number | null;
@@ -365,12 +367,14 @@ export function useLeagueActions(state: StateType) {
 
     return axios
       .get(`/admin/league-editions/${leagueId}/teams/${leagueTeamId}/members`, {
-        params: { page: 1, pageSize: 100 },
+        params: { page: 1, pageSize: 100, ...(params ?? {}) },
       })
       .then((res) => {
         const data = res.data.data;
+        const items = data.items ?? [];
         return {
-          items: data.items ?? [],
+          items,
+          total: data.total ?? items.length,
           playersCount: data.playersCount ?? 0,
           minPlayersPerTeam: data.minPlayersPerTeam ?? null,
           maxPlayersPerTeam: data.maxPlayersPerTeam ?? null,
@@ -390,13 +394,13 @@ export function useLeagueActions(state: StateType) {
   const addRosterMembers = (
     leagueId: number | string,
     leagueTeamId: number,
-    teamSeasonMemberIds: number[],
+    teamMemberIds: number[],
   ) => {
     const axios = useApi();
 
     return axios
       .post(`/admin/league-editions/${leagueId}/teams/${leagueTeamId}/members`, {
-        teamSeasonMemberIds,
+        teamMemberIds,
       })
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
