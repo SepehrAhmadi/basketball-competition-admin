@@ -301,7 +301,148 @@
           </v-btn>
         </div>
       </div>
+
+      <!-- active sessions section -->
+      <div class="tw:mt-8! tw:pt-5! tw:border-t tw:border-gray-200 tw:dark:border-gray-700">
+        <div class="tw:flex tw:justify-between tw:items-center tw:mb-3!">
+          <div class="tw:flex tw:justify-start tw:items-center tw:gap-1">
+            <icon-check-shield
+              class="tw:text-[22px] tw:text-gray-600! tw:dark:text-gray-300!"
+            />
+            <div class="tw:text-[15px] tw:text-gray-700! tw:dark:text-gray-300!">
+              نشست‌های فعال
+            </div>
+          </div>
+          <v-btn
+            icon
+            variant="text"
+            size="small"
+            :loading="authStore.sessionsLoading"
+            :disabled="authStore.sessionsLoading || loading"
+            aria-label="بروزرسانی نشست‌ها"
+            @click="authStore.getSessions()"
+          >
+            <icon-refresh class="tw:text-[18px]" />
+          </v-btn>
+        </div>
+
+        <div v-if="authStore.sessionsLoading" class="tw:flex tw:flex-col tw:gap-2">
+          <v-skeleton-loader v-for="n in 2" :key="n" type="list-item-two-line" />
+        </div>
+
+        <div
+          v-else-if="authStore.sessions.length === 0"
+          class="tw:text-[12px] tw:text-gray-500 tw:dark:text-gray-400 tw:text-center tw:py-4!"
+        >
+          نشست فعالی یافت نشد
+        </div>
+
+        <div v-else class="tw:flex tw:flex-col tw:gap-2">
+          <div
+            v-for="session in authStore.sessions"
+            :key="session.id"
+            class="tw:rounded-lg tw:border tw:border-gray-200 tw:dark:border-gray-700 tw:p-3! tw:flex tw:items-center tw:justify-between tw:gap-2"
+          >
+            <div class="tw:min-w-0 tw:flex-1">
+              <div class="tw:flex tw:items-center tw:gap-2 tw:flex-wrap">
+                <span class="tw:text-[12px] tw:font-medium tw:text-gray-800 tw:dark:text-gray-100 tw:truncate">
+                  {{ session.deviceLabel }}
+                </span>
+                <v-chip
+                  v-if="session.isCurrent"
+                  size="x-small"
+                  color="success"
+                  variant="tonal"
+                >
+                  این دستگاه
+                </v-chip>
+              </div>
+              <div class="tw:flex tw:items-center tw:gap-2 tw:mt-1! tw:text-[11px] tw:text-gray-500 tw:dark:text-gray-400">
+                <span>{{ formatSessionDate(session.lastUsedAt) }}</span>
+                <span v-if="session.ipAddress" dir="ltr">
+                  {{ session.ipAddress }}
+                </span>
+              </div>
+            </div>
+            <v-btn
+              icon
+              variant="text"
+              size="small"
+              color="error"
+              :disabled="loading || revokingSessionId !== null"
+              :loading="revokingSessionId === session.id"
+              :aria-label="session.isCurrent ? 'خروج از این نشست' : 'لغو نشست'"
+              @click="onRevokeSessionClick(session)"
+            >
+              <icon-logout v-if="session.isCurrent" class="tw:text-[18px]" />
+              <icon-trash v-else class="tw:text-[18px]" />
+            </v-btn>
+          </div>
+        </div>
+
+        <v-btn
+          variant="outlined"
+          color="error"
+          block
+          class="tw:mt-3! tw:rounded-md!"
+          :disabled="loading || authStore.sessions.length === 0"
+          @click="logoutAllDialogOpen = true"
+        >
+          <icon-logout class="tw:text-[18px]" />
+          <span class="tw:mr-1! tw:text-[12px]">خروج از همه دستگاه‌ها</span>
+        </v-btn>
+      </div>
     </div>
+
+    <!-- Confirm revoke current session -->
+    <v-dialog v-model="revokeCurrentDialogOpen" max-width="400">
+      <v-card dir="rtl" class="tw:rounded-xl!">
+        <v-card-title class="tw:text-[15px]! tw:font-bold!">
+          خروج از نشست فعلی
+        </v-card-title>
+        <v-card-text class="tw:text-[13px] tw:text-color-lighter">
+          آیا می‌خواهید از نشست فعلی خود خارج شوید؟
+        </v-card-text>
+        <v-card-actions class="tw:justify-end tw:gap-2 tw:px-4! tw:pb-4!">
+          <v-btn variant="outlined" size="small" @click="revokeCurrentDialogOpen = false">
+            انصراف
+          </v-btn>
+          <v-btn
+            color="error"
+            size="small"
+            :loading="loading"
+            @click="confirmRevokeCurrentSession"
+          >
+            بله، خارج شو
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Confirm logout all devices -->
+    <v-dialog v-model="logoutAllDialogOpen" max-width="420">
+      <v-card dir="rtl" class="tw:rounded-xl!">
+        <v-card-title class="tw:text-[15px]! tw:font-bold!">
+          خروج از همه دستگاه‌ها
+        </v-card-title>
+        <v-card-text class="tw:text-[13px] tw:text-color-lighter">
+          تمام نشست‌های فعال حساب شما در موبایل، مرورگرها و سایر دستگاه‌ها لغو می‌شوند و باید دوباره وارد شوید.
+        </v-card-text>
+        <v-card-actions class="tw:justify-end tw:gap-2 tw:px-4! tw:pb-4!">
+          <v-btn variant="outlined" size="small" @click="logoutAllDialogOpen = false">
+            انصراف
+          </v-btn>
+          <v-btn
+            color="error"
+            size="small"
+            :loading="loading"
+            @click="onConfirmLogoutAll"
+          >
+            خروج از همه دستگاه‌ها
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </v-navigation-drawer>
 </template>
 
@@ -348,6 +489,21 @@ const passwordForm = reactive({
   newPassword: "",
   confirmPassword: "",
 });
+const revokingSessionId = ref<number | null>(null);
+const revokeCurrentDialogOpen = ref(false);
+const pendingCurrentSessionId = ref<number | null>(null);
+const logoutAllDialogOpen = ref(false);
+
+const formatSessionDate = (iso: string) => {
+  try {
+    return new Intl.DateTimeFormat("fa-IR", {
+      dateStyle: "short",
+      timeStyle: "short",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+};
 
 const updateAvatarPreview = (profile: any) => {
   const url =
@@ -403,6 +559,7 @@ watch(editProfileDrawer, (open) => {
   userStore.getMe().then((user: any) => {
     if (user) fillForm(user);
   });
+  authStore.getSessions();
 });
 
 // Keep avatar preview in sync with profile changes (upload/remove/refetch)
@@ -516,5 +673,43 @@ const onChangePassword = () => {
       authStore.clearSession();
       navigateTo("/auth");
     });
+};
+
+const executeRevokeSession = async (sessionId: number) => {
+  if (loading.value || revokingSessionId.value !== null) return;
+  revokingSessionId.value = sessionId;
+  try {
+    const result = await authStore.revokeSession(sessionId);
+    if (result.revokedCurrent) {
+      editProfileDrawer.value = false;
+    }
+  } finally {
+    revokingSessionId.value = null;
+  }
+};
+
+const onRevokeSessionClick = (session: { id: number; isCurrent: boolean }) => {
+  if (session.isCurrent) {
+    pendingCurrentSessionId.value = session.id;
+    revokeCurrentDialogOpen.value = true;
+    return;
+  }
+  void executeRevokeSession(session.id);
+};
+
+const confirmRevokeCurrentSession = async () => {
+  const sessionId = pendingCurrentSessionId.value;
+  revokeCurrentDialogOpen.value = false;
+  pendingCurrentSessionId.value = null;
+  if (sessionId === null) return;
+  await executeRevokeSession(sessionId);
+};
+
+const onConfirmLogoutAll = async () => {
+  const ok = await authStore.logoutAll();
+  if (ok) {
+    logoutAllDialogOpen.value = false;
+    editProfileDrawer.value = false;
+  }
 };
 </script>

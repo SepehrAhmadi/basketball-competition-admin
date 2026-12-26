@@ -60,7 +60,7 @@ export default defineNuxtPlugin(() => {
       const isAuthEndpoint =
         url.includes("/auth/admin/login") ||
         url.includes("/auth/refresh-token") ||
-        url.includes("/auth/logout");
+        /\/auth\/logout(\?|$)/.test(url);
 
       if (status === 401 && !originalRequest._retry && !isAuthEndpoint) {
         if (isRefreshing) {
