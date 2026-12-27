@@ -120,11 +120,11 @@ export function createCompetitionContext() {
     const d = defaultQualifiers.value;
     return d != null ? `خالی = پیش‌فرض لیگ (${d})` : "";
   });
-  const minBirthDate = computed(
+  const minBirthDate = computed<string | null>(
     () =>
       league.value?.minBirthDate ??
       league.value?.ageCategoryCutoff?.minBirthDate ??
-      "—",
+      null,
   );
 
   const groupCount = computed(() => groupStore.groupList.length);

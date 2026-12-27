@@ -69,7 +69,7 @@ const props = defineProps<{
   roundTypeLabel: string;
   qualifiersLabel: string;
   defaultQualifiers: number | null;
-  minBirthDate: string;
+  minBirthDate: string | null;
 }>();
 
 // Icons are auto-registered locally, so a string `is` cannot resolve them.
@@ -110,7 +110,9 @@ const items = computed(() => {
     {
       key: "birth",
       icon: "icon-date",
-      text: `حداقل تاریخ تولد: ${props.minBirthDate}`,
+      text: props.minBirthDate
+        ? `حداقل تاریخ تولد: ${props.minBirthDate}`
+        : "محدودیت سنی: بدون محدودیت سنی",
     },
   ];
   if (props.format) {
