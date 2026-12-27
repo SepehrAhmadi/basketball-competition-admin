@@ -362,13 +362,15 @@
                     >
                       <div class="tw:flex tw:flex-col tw:gap-2 tw:text-[12px]">
                         <div
-                          v-if="item.minBirthDate"
+                          v-if="item.minBirthDate !== undefined"
                           class="tw:flex tw:items-center tw:justify-between tw:gap-3"
                         >
                           <span class="tw:text-gray-500 tw:dark:text-gray-400">
-                            حداقل تاریخ تولد:
+                            {{ item.minBirthDate ? "حداقل تاریخ تولد:" : "محدودیت سنی:" }}
                           </span>
-                          <span class="tw:font-medium">{{ item.minBirthDate }}</span>
+                          <span class="tw:font-medium">
+                            {{ item.minBirthDate ?? "بدون محدودیت سنی" }}
+                          </span>
                         </div>
 
                         <div
@@ -680,16 +682,20 @@
                   <span class="tw:text-red-900 tw:dark:text-red-400 tw:text-[10px]"> (الزامی)</span>
                 </template>
               </v-select>
-                <v-alert v-if="!editingId && cutoffPreview?.minBirthDate" type="info" variant="tonal" density="compact" class="tw:mt-4! tw:text-[11px]!">
-                  حداقل تاریخ تولد برای این رده و فصل: {{ cutoffPreview.minBirthDate }}
+                <v-alert v-if="!editingId && cutoffPreview" type="info" variant="tonal" density="compact" class="tw:mt-4! tw:text-[11px]!">
+                  {{
+                    cutoffPreview.minBirthDate
+                      ? `حداقل تاریخ تولد برای این رده و فصل: ${cutoffPreview.minBirthDate}`
+                      : "محدودیت سنی برای این رده و فصل: بدون محدودیت سنی"
+                  }}
                 </v-alert>
                 <v-alert v-else-if="!editingId && showCutoffMissing" type="warning" variant="tonal" density="compact" class="tw:mt-4! tw:text-[11px]!">
                   <div>برای این رده سنی و فصل، حدنصاب سنی تعریف نشده است.</div>
                 </v-alert>
               <v-text-field
                 v-if="editingId"
-                :model-value="leagueStore.leagueDetail?.minBirthDate ?? '—'"
-                label="حداقل تاریخ تولد"
+                :model-value="leagueStore.leagueDetail?.minBirthDate ?? 'بدون محدودیت سنی'"
+                :label="leagueStore.leagueDetail?.minBirthDate ? 'حداقل تاریخ تولد' : 'محدودیت سنی'"
                 variant="outlined"
                 density="compact"
                 hide-details
@@ -1248,7 +1254,7 @@ const playerLimitText = (item: any) => {
 
 const hasExtraDetails = (item: any) =>
   Boolean(
-    item.minBirthDate ||
+    item.minBirthDate !== undefined ||
       item.minPlayersPerTeam ||
       item.maxPlayersPerTeam ||
       item.description ||

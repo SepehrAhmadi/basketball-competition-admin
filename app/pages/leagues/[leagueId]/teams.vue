@@ -24,13 +24,7 @@
           <div>
             <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
               <span class="tw:text-[15px] tw:font-medium">
-                {{
-                  editionInfo?.series?.name
-                    ? `${editionInfo.series.name} — ${mode === "add" ? "افزودن تیم" : "تیم‌های لیگ"}`
-                    : mode === "add"
-                      ? "افزودن تیم به لیگ"
-                      : "مدیریت تیم‌های لیگ"
-                }}
+                {{ headerTitle }}
               </span>
               <v-chip
                 v-if="editionInfo?.status"
@@ -82,9 +76,12 @@
                 <span>|</span>
                 <span>مهلت ثبت ترکیب: {{ editionInfo.rosterDeadline }}</span>
               </template>
-              <template v-if="editionInfo?.minBirthDate">
+              <template v-if="editionInfo">
                 <span>|</span>
-                <span>حداقل تاریخ تولد: {{ editionInfo.minBirthDate }}</span>
+                <span>
+                  محدودیت سنی:
+                  {{ editionInfo.minBirthDate ?? "بدون محدودیت سنی" }}
+                </span>
               </template>
             </div>
           </div>
@@ -97,24 +94,124 @@
       <!-- ── toolbar (full width) ── -->
       <v-col cols="12">
         <v-card class="tw:rounded-xl!">
-          <v-card-text>
-            <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-3">
+          <v-card-text class="tw:flex tw:flex-col tw:gap-3">
+            <!-- Mode tabs (when not in add mode) -->
+            <div
+              v-if="mode !== 'add'"
+              class="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:pb-2! tw:border-b tw:border-gray-100 tw:dark:border-white/10"
+            >
+              <div class="tw:flex tw:items-center tw:gap-1.5">
+                <v-btn
+                  size="small"
+                  :variant="mode === 'list' ? 'flat' : 'tonal'"
+                  :class="
+                    mode === 'list'
+                      ? 'tw:bg-secondary-dark! tw:text-white! tw:rounded-md!'
+                      : 'tw:rounded-md!'
+                  "
+                  @click="switchMode('list')"
+                >
+                  <icon-users class="tw:text-[16px] tw:ml-1!" />
+                  <span>تیم‌های لیگ</span>
+                  <span
+                    v-if="(leagueStore.leagueTeamMeta?.total ?? 0) > 0 && mode !== 'list'"
+                    class="tw:mr-1.5! tw:text-[11px] tw:opacity-80"
+                  >
+                    ({{ leagueStore.leagueTeamMeta?.total }})
+                  </span>
+                </v-btn>
+
+                <v-btn
+                  size="small"
+                  :variant="mode === 'invites' ? 'flat' : 'tonal'"
+                  :class="
+                    mode === 'invites'
+                      ? 'tw:bg-secondary-dark! tw:text-white! tw:rounded-md!'
+                      : 'tw:rounded-md!'
+                  "
+                  @click="switchMode('invites')"
+                >
+                  <icon-clipboard class="tw:text-[16px] tw:ml-1!" />
+                  <span>دعوت‌های ارسالی</span>
+                  <span
+                    v-if="pendingInvitesCount > 0"
+                    class="tw:mr-1.5! tw:px-1.5! tw:py-0.5! tw:rounded-full tw:bg-amber-500 tw:text-white tw:text-[10px] tw:font-bold tw:leading-none"
+                  >
+                    {{ pendingInvitesCount }}
+                  </span>
+                </v-btn>
+              </div>
+
+              <v-tooltip
+                v-if="hasPermission('league-teams.create')"
+                location="top"
+                :disabled="!leagueStore.registerLock"
+              >
+                <template #activator="{ props }">
+                  <span v-bind="props">
+                    <v-btn
+                      class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
+                      :disabled="
+                        !!leagueStore.registerLock ||
+                        isLoading ||
+                        addingTeamId !== null ||
+                        handlerStore.loadingBtn
+                      "
+                      @click="switchMode('add')"
+                    >
+                      <icon-plus class="tw:text-[20px]" />
+                      <span class="tw:mr-1!">دعوت / افزودن تیم</span>
+                    </v-btn>
+                  </span>
+                </template>
+                <span class="tw:text-xs tw:p-2">{{
+                  leagueStore.registerLock?.message
+                }}</span>
+              </v-tooltip>
+            </div>
+
+            <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-4">
               <v-text-field
                 v-model="query"
-                class="tw:flex-1 tw:min-w-50"
+                :class="
+                  mode === 'add'
+                    ? 'tw:w-full tw:md:flex-1 tw:md:min-w-64 tw:md:max-w-120'
+                    : 'tw:flex-1 tw:min-w-50'
+                "
                 variant="outlined"
                 density="compact"
                 hide-details
+                clearable
                 dir="rtl"
                 @update:model-value="onSearchChange"
               >
                 <template #label>
-                  <span class="tw:text-[12px]">جستجوی نام تیم</span>
+                  <span class="tw:text-[12px]">
+                    {{ mode === "invites" ? "جستجوی تیم یا باشگاه" : "جستجوی نام تیم" }}
+                  </span>
                 </template>
                 <template #prepend-inner>
                   <icon-magnify class="tw:text-[18px] tw:text-color-lighter" />
                 </template>
               </v-text-field>
+
+              <v-select
+                v-if="mode === 'invites'"
+                v-model="inviteStatusFilter"
+                :items="inviteStatusOptions"
+                item-title="label"
+                item-value="value"
+                class="tw:min-w-44 tw:max-w-56"
+                variant="outlined"
+                density="compact"
+                hide-details
+                dir="rtl"
+                @update:model-value="onInviteStatusChange"
+              >
+                <template #label>
+                  <span class="tw:text-[12px]">وضعیت دعوت</span>
+                </template>
+              </v-select>
 
               <v-select
                 v-if="mode === 'add'"
@@ -142,6 +239,7 @@
                 color="secondary"
                 density="compact"
                 hide-details
+                class="tw:shrink-0 tw:px-1!"
                 @update:model-value="onAgeFilterChange"
               >
                 <template #label>
@@ -149,31 +247,10 @@
                 </template>
               </v-switch>
 
-              <v-tooltip
-                v-if="mode === 'list' && hasPermission('league-teams.create')"
-                location="top"
-                :disabled="!leagueStore.registerLock"
-              >
-                <template #activator="{ props }">
-                  <span v-bind="props">
-                    <v-btn
-                      class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
-                      :disabled="!!leagueStore.registerLock || isLoading || addingTeamId !== null || handlerStore.loadingBtn"
-                      @click="switchMode('add')"
-                    >
-                      <icon-plus class="tw:text-[20px]" />
-                      <span class="tw:mr-1!">افزودن تیم</span>
-                    </v-btn>
-                  </span>
-                </template>
-                <span class="tw:text-xs tw:p-2">{{
-                  leagueStore.registerLock?.message
-                }}</span>
-              </v-tooltip>
-
               <v-btn
-                v-else-if="mode === 'add'"
+                v-if="mode === 'add'"
                 variant="outlined"
+                class="tw:mr-auto!"
                 :disabled="isLoading || addingTeamId !== null || handlerStore.loadingBtn"
                 @click="switchMode('list')"
               >
@@ -202,8 +279,10 @@
           <div class="tw:text-color-lighter tw:text-[14px]">
             {{
               mode === "add"
-                ? "تیم مجاز دیگری برای افزودن یافت نشد"
-                : "هنوز تیمی به این لیگ اضافه نشده است"
+                ? "تیم واجد شرایط دیگری برای دعوت یافت نشد"
+                : mode === "invites"
+                  ? "هنوز دعوت‌نامه‌ای برای این لیگ ارسال نشده است"
+                  : "هنوز تیمی به این لیگ اضافه نشده است"
             }}
           </div>
         </div>
@@ -211,7 +290,7 @@
         <v-row v-else density="compact">
           <v-col
             v-for="item in items"
-            :key="mode === 'add' ? item.team.id : item.id"
+            :key="cardKey(item)"
             cols="12"
             md="6"
             lg="4"
@@ -219,8 +298,83 @@
           >
             <v-card
               rounded="lg"
-              class="tw:px-4! tw:py-6! tw:h-full! tw:flex! tw:flex-col! tw:items-center! tw:justify-start! tw:text-center!"
+              class="tw:px-4! tw:py-5! tw:h-full! tw:flex! tw:flex-col! tw:items-center! tw:justify-start! tw:text-center! tw:relative"
             >
+              <!-- Compact warning/details menu button (top-left) -->
+              <v-menu
+                v-if="hasCardMenu(item)"
+                :open-on-hover="!isMobile"
+                location="bottom end"
+              >
+                <template #activator="{ props: menuProps }">
+                  <v-btn
+                    v-bind="menuProps"
+                    icon
+                    size="x-small"
+                    variant="plain"
+                    class="tw:absolute! tw:top-2! tw:left-2!"
+                    aria-label="هشدارها و جزئیات"
+                  >
+                    <icon-danger
+                      v-if="(item.issues?.length ?? 0) > 0"
+                      class="tw:text-amber-500 tw:text-[19px]"
+                    />
+                    <icon-info-circle
+                      v-else
+                      class="tw:text-color-lighter tw:text-[19px]"
+                    />
+                  </v-btn>
+                </template>
+                <v-list density="compact" class="tw:min-w-60! tw:max-w-80!" dir="rtl">
+                  <v-list-item
+                    v-for="(issue, i) in item.issues ?? []"
+                    :key="`${issue.code}-${i}`"
+                    class="tw:m-h-10!"
+                  >
+                    <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
+                      <icon-circle
+                        class="tw:text-[10px] tw:shrink-0"
+                        :class="{
+                          'tw:text-red-500': issue.severity === 'BLOCKER',
+                          'tw:text-amber-500': issue.severity === 'WARNING',
+                          'tw:text-sky-500':
+                            issue.severity !== 'BLOCKER' &&
+                            issue.severity !== 'WARNING',
+                        }"
+                      />
+                      <span>{{ issue.message }}</span>
+                    </div>
+                  </v-list-item>
+
+                  <v-list-item v-if="mode === 'invites' && item.note" class="tw:m-h-10!">
+                    <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
+                      <icon-circle class="tw:text-[10px] tw:text-sky-500 tw:shrink-0" />
+                      <span>یادداشت برگزارکننده: {{ item.note }}</span>
+                    </div>
+                  </v-list-item>
+
+                  <v-list-item
+                    v-if="mode === 'invites' && item.responseNote"
+                    class="tw:m-h-10!"
+                  >
+                    <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
+                      <icon-circle class="tw:text-[10px] tw:text-gray-400 tw:shrink-0" />
+                      <span>پاسخ باشگاه: {{ item.responseNote }}</span>
+                    </div>
+                  </v-list-item>
+
+                  <v-list-item
+                    v-if="mode === 'invites' && item.status === 'PENDING' && item.cancelLock"
+                    class="tw:m-h-10!"
+                  >
+                    <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
+                      <icon-circle class="tw:text-[10px] tw:text-red-500 tw:shrink-0" />
+                      <span>{{ item.cancelLock.message }}</span>
+                    </div>
+                  </v-list-item>
+                </v-list>
+              </v-menu>
+
               <v-avatar size="72" class="tw:bg-secondary-dark! tw:p-2!">
                 <v-img
                   v-if="item.team?.logoUrl"
@@ -240,7 +394,26 @@
               >
                 {{ item.organization?.name ?? "—" }}
               </div>
+
+              <!-- Meta line per mode -->
               <div
+                v-if="mode === 'invites'"
+                class="tw:flex tw:flex-wrap tw:items-center tw:justify-center tw:gap-1.5 tw:mt-2!"
+              >
+                <v-chip
+                  size="x-small"
+                  variant="tonal"
+                  :color="inviteStatusColor(item.status)"
+                >
+                  {{ inviteStatusLabel(item.status) }}
+                </v-chip>
+                <span class="tw:text-[11px] tw:text-color-lighter">
+                  {{ formatDate(item.createdAt) }}
+                </span>
+              </div>
+
+              <div
+                v-else
                 class="tw:flex tw:flex-wrap tw:items-center tw:justify-center tw:gap-1 tw:mt-1!"
               >
                 <span class="tw:text-gray-600 tw:dark:text-gray-300 tw:text-[13px]!">
@@ -283,19 +456,10 @@
                   غیرفعال
                 </v-chip>
               </div>
-              <div
-                v-if="mode === 'list' && (item.issues?.length ?? 0) > 0"
-                class="tw:flex tw:flex-wrap tw:items-center tw:justify-center tw:gap-1 tw:mt-1.5!"
-              >
-                <AdvisoryChip
-                  v-for="issue in item.issues ?? []"
-                  :key="issue.code"
-                  :advisory="issue"
-                />
-              </div>
 
+              <!-- Card actions -->
               <div
-                class="tw:flex tw:items-center tw:justify-center tw:gap-2 tw:mt-4! tw:w-full"
+                class="tw:flex tw:flex-wrap tw:items-center tw:justify-center tw:gap-2 tw:mt-4! tw:w-full"
               >
                 <template v-if="mode === 'list'">
                   <v-btn
@@ -330,6 +494,40 @@
                     }}</span>
                   </v-tooltip>
                 </template>
+
+                <template v-else-if="mode === 'invites'">
+                  <v-tooltip
+                    v-if="item.status === 'PENDING' && canCancelInvite"
+                    location="top"
+                    :disabled="!item.cancelLock"
+                  >
+                    <template #activator="{ props }">
+                      <span v-bind="props">
+                        <v-btn
+                          size="x-small"
+                          variant="outlined"
+                          color="error"
+                          :disabled="!!item.cancelLock || requestStore.actionLoadingId !== null"
+                          :loading="requestStore.actionLoadingId === item.id"
+                          @click="confirmCancelInvite(item)"
+                        >
+                          <icon-close class="tw:text-[15px]" />
+                          <span class="tw:mr-1!">لغو دعوت‌نامه</span>
+                        </v-btn>
+                      </span>
+                    </template>
+                    <span class="tw:text-xs tw:p-2">{{
+                      item.cancelLock?.message ?? "لغو دعوت‌نامه"
+                    }}</span>
+                  </v-tooltip>
+                  <span
+                    v-else-if="item.reviewedBy"
+                    class="tw:text-[11px] tw:text-color-lighter"
+                  >
+                    پاسخ: {{ item.reviewedBy.fullName }}
+                  </span>
+                </template>
+
                 <template v-else>
                   <v-chip
                     v-if="item.alreadyRegistered"
@@ -339,6 +537,39 @@
                   >
                     ثبت‌شده در لیگ
                   </v-chip>
+                  <v-chip
+                    v-else-if="
+                      item.registrationStatus === 'PENDING' &&
+                      item.pendingDirection === 'ORGANIZER_INVITE'
+                    "
+                    size="small"
+                    color="warning"
+                    variant="tonal"
+                  >
+                    دعوت ارسال‌شده
+                  </v-chip>
+                  <template
+                    v-else-if="
+                      item.registrationStatus === 'PENDING' &&
+                      item.pendingDirection === 'CLUB_REQUEST'
+                    "
+                  >
+                    <v-chip size="x-small" color="info" variant="tonal">
+                      درخواست باشگاه در انتظار تایید
+                    </v-chip>
+                    <v-btn
+                      v-if="hasPermission('league-registrations.view')"
+                      size="x-small"
+                      variant="outlined"
+                      @click="
+                        navigateTo(
+                          `/registration-requests?editionId=${leagueId}&direction=CLUB_REQUEST&status=PENDING`,
+                        )
+                      "
+                    >
+                      بررسی درخواست
+                    </v-btn>
+                  </template>
                   <v-btn
                     v-else
                     size="x-small"
@@ -348,7 +579,9 @@
                     @click="confirmAdd(item)"
                   >
                     <icon-plus class="tw:text-[16px]" />
-                    <span class="tw:mr-1!">افزودن به لیگ</span>
+                    <span class="tw:mr-1!">
+                      {{ item.isManagedByCaller ? "افزودن مستقیم" : "ارسال دعوت‌نامه" }}
+                    </span>
                   </v-btn>
                 </template>
               </div>
@@ -429,10 +662,10 @@
       </v-col>
     </v-row>
 
-    <!-- ─── Confirm dialog (add / remove) ── -->
+    <!-- ─── Confirm dialog (invite / direct add / remove / cancel invite) ── -->
     <v-dialog
       v-model="confirmOpen"
-      max-width="400"
+      max-width="460"
       dir="rtl"
       class="blur-dialog"
     >
@@ -447,9 +680,7 @@
               </v-btn>
             </div>
             <div class="tw:text-[14px]! tw:text-white">
-              {{
-                confirmType === "add" ? "افزودن تیم به لیگ" : "حذف تیم از لیگ"
-              }}
+              {{ confirmDialogTitle }}
             </div>
             <v-btn
               icon
@@ -462,12 +693,41 @@
             </v-btn>
           </div>
         </v-card-title>
-        <v-card-text class="tw:text-[16px]! tw:text-center!">
-          {{
-            confirmType === "add"
-              ? `آیا از افزودن «${confirmTarget?.team?.name}» به لیگ مطمئن هستید؟`
-              : `آیا از حذف «${confirmTarget?.team?.name}» از لیگ مطمئن هستید؟`
-          }}
+        <v-card-text>
+          <div class="tw:text-[15px]! tw:text-center!">
+            {{ confirmDialogBody }}
+          </div>
+
+          <!-- Optional issues notice inside confirm dialog for invite/add -->
+          <div
+            v-if="confirmType === 'add' && (confirmTarget?.issues?.length ?? 0) > 0"
+            class="tw:mt-3! tw:rounded-lg tw:border tw:border-amber-300/70 tw:bg-amber-50/70 tw:dark:bg-amber-950/30 tw:p-2.5! tw:flex tw:flex-col tw:gap-1"
+          >
+            <div
+              v-for="(issue, i) in confirmTarget.issues"
+              :key="`dlg-issue-${i}`"
+              class="tw:flex tw:items-center tw:gap-2 tw:text-[12px] tw:text-amber-800 tw:dark:text-amber-200"
+            >
+              <icon-danger class="tw:text-[15px] tw:shrink-0" />
+              <span>{{ issue.message }}</span>
+            </div>
+          </div>
+
+          <v-textarea
+            v-if="confirmType === 'add' && !confirmTarget?.isManagedByCaller"
+            v-model="inviteNote"
+            variant="outlined"
+            density="compact"
+            rows="3"
+            hide-details
+            dir="rtl"
+            class="tw:mt-4!"
+            placeholder="مثلاً: خوشحال می‌شویم تیم شما در این دوره حضور داشته باشد."
+          >
+            <template #label>
+              <span class="tw:text-[12px]">یادداشت برای مدیر باشگاه (اختیاری)</span>
+            </template>
+          </v-textarea>
         </v-card-text>
         <v-card-actions class="tw:justify-end!">
           <v-btn
@@ -484,9 +744,10 @@
             @click="onConfirm"
           >
             <icon-check v-if="confirmType === 'add'" class="tw:text-[18px]" />
+            <icon-close v-else-if="confirmType === 'cancelInvite'" class="tw:text-[18px]" />
             <icon-trash v-else class="tw:text-[18px]" />
             <span class="tw:mr-1! tw:text-[12px]! tw:px-2!">
-              {{ confirmType === "add" ? "افزودن" : "حذف" }}
+              {{ confirmButtonLabel }}
             </span>
           </v-btn>
         </v-card-actions>
@@ -723,13 +984,17 @@
 </template>
 
 <script setup lang="ts">
+import { useDisplay } from "vuetify";
 import { useLeagueStore } from "~/store/league";
+import { useRegistrationRequestStore } from "~/store/registrationRequest";
 import { useHandlerStore } from "~/store/handler";
 import { useDropdownStore } from "~/store/dropdown";
 import { leagueStatusColor, leagueStatusLabel } from "~/utils/league/status";
 import defaultTeamLogo from "~/assets/image/icon/team.png";
 
+const { smAndDown: isMobile } = useDisplay();
 const leagueStore = useLeagueStore();
+const requestStore = useRegistrationRequestStore();
 const handlerStore = useHandlerStore();
 const dropdownStore = useDropdownStore();
 const { hasPermission } = usePermission();
@@ -743,28 +1008,126 @@ watchEffect(() => {
   setPageTitle("مدیریت تیم‌های لیگ");
 });
 
-const mode = ref<"list" | "add">("list");
+const canCancelInvite = computed(
+  () =>
+    hasPermission("league-teams.create") ||
+    hasPermission("league-registrations.review"),
+);
+
+const mode = ref<"list" | "invites" | "add">("list");
 const query = ref<string>("");
 const selectedOrgId = ref<number | null>(null);
 const sameAgeCategoryOnly = ref<boolean>(false);
+const inviteStatusFilter = ref<string>("ALL");
 const page = ref<number>(1);
 const pageSize = ref<number>(8);
 
-const items = computed(() =>
-  mode.value === "add"
-    ? leagueStore.eligibleTeamList
-    : leagueStore.leagueTeamList,
-);
-const totalItems = computed(() =>
-  mode.value === "add"
-    ? (leagueStore.eligibleTeamMeta?.total ?? 0)
-    : (leagueStore.leagueTeamMeta?.total ?? 0),
-);
-const isLoading = computed(() =>
-  mode.value === "add"
-    ? leagueStore.eligibleLoading
-    : leagueStore.leagueTeamLoading,
-);
+const inviteItems = ref<any[]>([]);
+const inviteTotal = ref<number>(0);
+const inviteLoading = ref<boolean>(false);
+const pendingInvitesCount = ref<number>(0);
+
+const inviteStatusOptions = [
+  { label: "همه وضعیت‌ها", value: "ALL" },
+  { label: "در انتظار پاسخ", value: "PENDING" },
+  { label: "تایید شده", value: "APPROVED" },
+  { label: "رد شده", value: "REJECTED" },
+  { label: "لغو شده", value: "CANCELED" },
+  { label: "منقضی شده", value: "EXPIRED" },
+];
+
+const headerTitle = computed(() => {
+  const suffix =
+    mode.value === "add"
+      ? "دعوت / افزودن تیم"
+      : mode.value === "invites"
+        ? "دعوت‌های ارسالی"
+        : "تیم‌های لیگ";
+  if (editionInfo.value?.series?.name) {
+    return `${editionInfo.value.series.name} — ${suffix}`;
+  }
+  return mode.value === "add"
+    ? "دعوت تیم به لیگ"
+    : mode.value === "invites"
+      ? "دعوت‌های ارسالی لیگ"
+      : "مدیریت تیم‌های لیگ";
+});
+
+const items = computed(() => {
+  if (mode.value === "add") return leagueStore.eligibleTeamList;
+  if (mode.value === "invites") return inviteItems.value;
+  return leagueStore.leagueTeamList;
+});
+const totalItems = computed(() => {
+  if (mode.value === "add") return leagueStore.eligibleTeamMeta?.total ?? 0;
+  if (mode.value === "invites") return inviteTotal.value;
+  return leagueStore.leagueTeamMeta?.total ?? 0;
+});
+const isLoading = computed(() => {
+  if (mode.value === "add") return leagueStore.eligibleLoading;
+  if (mode.value === "invites") return inviteLoading.value;
+  return leagueStore.leagueTeamLoading;
+});
+
+const cardKey = (item: any) =>
+  mode.value === "add" ? `elig-${item.team.id}` : `${mode.value}-${item.id}`;
+
+const hasCardMenu = (item: any): boolean => {
+  if ((item.issues?.length ?? 0) > 0) return true;
+  if (mode.value === "invites") {
+    return Boolean(
+      item.note || item.responseNote || (item.status === "PENDING" && item.cancelLock),
+    );
+  }
+  return false;
+};
+
+const inviteStatusLabel = (status: string) => {
+  switch (status) {
+    case "PENDING":
+      return "در انتظار پاسخ";
+    case "APPROVED":
+      return "پذیرفته‌شده";
+    case "REJECTED":
+      return "رد شده";
+    case "CANCELED":
+      return "لغو شده";
+    case "EXPIRED":
+      return "منقضی شده";
+    default:
+      return status;
+  }
+};
+
+const inviteStatusColor = (status: string) => {
+  switch (status) {
+    case "PENDING":
+      return "warning";
+    case "APPROVED":
+      return "success";
+    case "REJECTED":
+      return "error";
+    case "CANCELED":
+      return "default";
+    case "EXPIRED":
+      return "secondary";
+    default:
+      return "default";
+  }
+};
+
+const formatDate = (iso: string) => {
+  if (!iso) return "—";
+  try {
+    return new Intl.DateTimeFormat("fa-IR", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+};
 
 // ─── Data loading ──
 let lastLoadedKey = `${page.value}:${pageSize.value}`;
@@ -774,7 +1137,7 @@ const loadLeagueTeams = () => {
     page: page.value,
     pageSize: pageSize.value,
   };
-  if (query.value) params.search = query.value;
+  if (query.value?.trim()) params.search = query.value.trim();
   return leagueStore.getLeagueTeams(leagueId.value, params);
 };
 
@@ -783,10 +1146,38 @@ const loadEligible = () => {
     page: page.value,
     pageSize: pageSize.value,
   };
-  if (query.value) params.search = query.value;
+  if (query.value?.trim()) params.search = query.value.trim();
   if (selectedOrgId.value) params.organizationId = selectedOrgId.value;
   if (sameAgeCategoryOnly.value) params.sameAgeCategoryOnly = "true";
   return leagueStore.getEligibleTeams(leagueId.value, params);
+};
+
+const loadInvites = async () => {
+  inviteLoading.value = true;
+  try {
+    const params: Record<string, any> = {
+      page: page.value,
+      pageSize: pageSize.value,
+    };
+    if (inviteStatusFilter.value !== "ALL") {
+      params.status = inviteStatusFilter.value;
+    }
+    if (query.value?.trim()) params.search = query.value.trim();
+    const res = await requestStore.fetchEditionInvites(leagueId.value, params);
+    inviteItems.value = res.items;
+    inviteTotal.value = res.total;
+  } finally {
+    inviteLoading.value = false;
+  }
+};
+
+const loadPendingInvitesCount = async () => {
+  const res = await requestStore.fetchEditionInvites(leagueId.value, {
+    page: 1,
+    pageSize: 1,
+    status: "PENDING",
+  });
+  pendingInvitesCount.value = res.total;
 };
 
 const loadSidebar = () =>
@@ -794,7 +1185,9 @@ const loadSidebar = () =>
 
 const loadMain = () => {
   lastLoadedKey = `${page.value}:${pageSize.value}`;
-  return mode.value === "add" ? loadEligible() : loadLeagueTeams();
+  if (mode.value === "add") return loadEligible();
+  if (mode.value === "invites") return loadInvites();
+  return loadLeagueTeams();
 };
 
 const onOptionsChange = (options: { page: number; itemsPerPage: number }) => {
@@ -824,7 +1217,12 @@ const onAgeFilterChange = () => {
   loadMain();
 };
 
-const switchMode = (next: "list" | "add") => {
+const onInviteStatusChange = () => {
+  page.value = 1;
+  loadMain();
+};
+
+const switchMode = (next: "list" | "invites" | "add") => {
   if (next === "add" && leagueStore.registerLock) return;
   mode.value = next;
   query.value = "";
@@ -840,15 +1238,44 @@ const switchMode = (next: "list" | "add") => {
   loadMain();
 };
 
-// ─── Add / remove with confirmation ──
+// ─── Invite / Direct add / remove / cancel invite confirmation ──
 const confirmOpen = ref<boolean>(false);
-const confirmType = ref<"add" | "remove">("remove");
+const confirmType = ref<"add" | "remove" | "cancelInvite">("remove");
 const confirmTarget = ref<any>(null);
 const addingTeamId = ref<number | null>(null);
+const inviteNote = ref<string>("");
+
+const confirmDialogTitle = computed(() => {
+  if (confirmType.value === "remove") return "حذف تیم از لیگ";
+  if (confirmType.value === "cancelInvite") return "لغو دعوت‌نامه";
+  return confirmTarget.value?.isManagedByCaller
+    ? "افزودن مستقیم تیم به لیگ"
+    : "ارسال دعوت‌نامه حضور در لیگ";
+});
+
+const confirmDialogBody = computed(() => {
+  const name = confirmTarget.value?.team?.name ?? "";
+  if (confirmType.value === "remove") {
+    return `آیا از حذف «${name}» از لیگ مطمئن هستید؟`;
+  }
+  if (confirmType.value === "cancelInvite") {
+    return `آیا از لغو دعوت‌نامه ارسال‌شده برای تیم «${name}» مطمئن هستید؟`;
+  }
+  return confirmTarget.value?.isManagedByCaller
+    ? `آیا از افزودن مستقیم «${name}» به لیگ مطمئن هستید؟`
+    : `دعوت‌نامه شرکت در این دوره برای مدیران باشگاه تیم «${name}» ارسال شود؟`;
+});
+
+const confirmButtonLabel = computed(() => {
+  if (confirmType.value === "remove") return "حذف";
+  if (confirmType.value === "cancelInvite") return "لغو دعوت‌نامه";
+  return confirmTarget.value?.isManagedByCaller ? "افزودن" : "ارسال دعوت‌نامه";
+});
 
 const confirmAdd = (item: any) => {
   confirmType.value = "add";
   confirmTarget.value = item;
+  inviteNote.value = "";
   confirmOpen.value = true;
 };
 
@@ -859,21 +1286,37 @@ const confirmRemove = (item: any) => {
   confirmOpen.value = true;
 };
 
+const confirmCancelInvite = (item: any) => {
+  if (item.cancelLock) return;
+  confirmType.value = "cancelInvite";
+  confirmTarget.value = item;
+  confirmOpen.value = true;
+};
+
 const onConfirm = async () => {
   const target = confirmTarget.value;
   if (!target) return;
 
   if (confirmType.value === "add") {
     addingTeamId.value = target.team.id;
-    const ok = await leagueStore.addTeamToLeague(
+    const res = await leagueStore.addTeamToLeague(
       leagueId.value,
       target.team.id,
+      target.isManagedByCaller ? undefined : inviteNote.value,
     );
     addingTeamId.value = null;
-    if (!ok) return;
+    if (!res) return;
     confirmOpen.value = false;
+    inviteNote.value = "";
     loadSidebar();
     loadEligible();
+    loadPendingInvitesCount();
+  } else if (confirmType.value === "cancelInvite") {
+    const ok = await requestStore.cancelInvite(target.id);
+    if (!ok) return;
+    confirmOpen.value = false;
+    loadInvites();
+    loadPendingInvitesCount();
   } else {
     const ok = await leagueStore.removeTeamFromLeague(
       leagueId.value,
@@ -1061,6 +1504,7 @@ const openRoster = (item: any) => {
 onMounted(() => {
   if (!hasPermission("league-teams.view")) return;
   loadMain();
+  loadPendingInvitesCount();
   if (dropdownStore.leagueStatuses.length === 0) {
     dropdownStore.getLeagueStatuses();
   }

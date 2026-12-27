@@ -54,6 +54,25 @@
             <v-row density="comfortable" class="align-center">
               <v-col cols="6" sm="4" md="3" xl="2">
                 <v-autocomplete
+                  v-model="filters.direction"
+                  :items="directionOptions"
+                  item-title="label"
+                  item-value="value"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  dir="rtl"
+                  no-data-text="موردی یافت نشد"
+                  @update:model-value="onFilterChange"
+                >
+                  <template #label>
+                    <span class="tw:text-[12px]">نوع / جهت</span>
+                  </template>
+                </v-autocomplete>
+              </v-col>
+
+              <v-col cols="6" sm="4" md="3" xl="2">
+                <v-autocomplete
                   v-model="filters.status"
                   :items="statusOptions"
                   item-title="label"
@@ -222,6 +241,23 @@
                 </div>
               </td>
 
+              <!-- جهت -->
+              <td>
+                <div class="tw:flex tw:justify-center tw:text-nowrap!">
+                  <v-chip
+                    size="x-small"
+                    variant="tonal"
+                    :color="item.direction === 'ORGANIZER_INVITE' ? 'info' : 'primary'"
+                  >
+                    {{
+                      item.direction === "ORGANIZER_INVITE"
+                        ? "دعوت ما"
+                        : "درخواست باشگاه"
+                    }}
+                  </v-chip>
+                </div>
+              </td>
+
               <!-- رده سنی -->
               <td>
                 <div class="tw:flex tw:justify-center tw:text-nowrap!">
@@ -373,7 +409,11 @@
                             </v-list-item>
 
                             <v-list-item
-                              v-if="item.status === 'PENDING' && item.approveLock"
+                              v-if="
+                                item.direction === 'CLUB_REQUEST' &&
+                                item.status === 'PENDING' &&
+                                item.approveLock
+                              "
                               class="tw:m-h-10!"
                             >
                               <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
@@ -383,7 +423,11 @@
                             </v-list-item>
 
                             <v-list-item
-                              v-if="item.status === 'PENDING' && item.rejectLock"
+                              v-if="
+                                item.direction === 'CLUB_REQUEST' &&
+                                item.status === 'PENDING' &&
+                                item.rejectLock
+                              "
                               class="tw:m-h-10!"
                             >
                               <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
@@ -392,10 +436,31 @@
                               </div>
                             </v-list-item>
 
+                            <v-list-item
+                              v-if="
+                                item.direction === 'ORGANIZER_INVITE' &&
+                                item.status === 'PENDING' &&
+                                item.cancelLock
+                              "
+                              class="tw:m-h-10!"
+                            >
+                              <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
+                                <icon-circle class="tw:text-[10px] tw:text-red-500 tw:shrink-0" />
+                                <span>{{ item.cancelLock.message }}</span>
+                              </div>
+                            </v-list-item>
+
                             <v-list-item v-if="item.note" class="tw:m-h-10!">
                               <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
                                 <icon-circle class="tw:text-[10px] tw:text-sky-500 tw:shrink-0" />
-                                <span>یادداشت مدیر تیم: {{ item.note }}</span>
+                                <span>
+                                  {{
+                                    item.direction === "ORGANIZER_INVITE"
+                                      ? "یادداشت برگزارکننده"
+                                      : "یادداشت مدیر تیم"
+                                  }}:
+                                  {{ item.note }}
+                                </span>
                               </div>
                             </v-list-item>
 
@@ -406,7 +471,11 @@
                               <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
                                 <icon-circle class="tw:text-[10px] tw:text-gray-400 tw:shrink-0" />
                                 <span>
-                                  بررسی: {{ item.reviewedBy.fullName }}
+                                  {{
+                                    item.direction === "ORGANIZER_INVITE"
+                                      ? "پاسخ"
+                                      : "بررسی"
+                                  }}: {{ item.reviewedBy.fullName }}
                                   <template v-if="item.reviewedAt">
                                     ({{ formatDate(item.reviewedAt) }})
                                   </template>
@@ -420,7 +489,14 @@
                             >
                               <div class="tw:flex tw:items-center tw:gap-2 tw:text-[12px]">
                                 <icon-circle class="tw:text-[10px] tw:text-gray-400 tw:shrink-0" />
-                                <span>پاسخ ادمین: {{ item.responseNote }}</span>
+                                <span>
+                                  {{
+                                    item.direction === "ORGANIZER_INVITE"
+                                      ? "پاسخ باشگاه"
+                                      : "پاسخ ادمین"
+                                  }}:
+                                  {{ item.responseNote }}
+                                </span>
                               </div>
                             </v-list-item>
 
@@ -437,9 +513,10 @@
                     <span class="tw:text-xs tw:p-2">جزئیات و هشدارها</span>
                   </v-tooltip>
 
-                  <!-- اکشن تایید -->
+                  <!-- اکشن تایید (فقط درخواست‌های باشگاه) -->
                   <v-tooltip
                     v-if="
+                      item.direction === 'CLUB_REQUEST' &&
                       item.status === 'PENDING' &&
                       hasPermission('league-registrations.review')
                     "
@@ -468,9 +545,10 @@
                     </span>
                   </v-tooltip>
 
-                  <!-- اکشن رد -->
+                  <!-- اکشن رد (فقط درخواست‌های باشگاه) -->
                   <v-tooltip
                     v-if="
+                      item.direction === 'CLUB_REQUEST' &&
                       item.status === 'PENDING' &&
                       hasPermission('league-registrations.review')
                     "
@@ -496,6 +574,38 @@
                     </template>
                     <span class="tw:text-xs tw:p-2">
                       {{ item.rejectLock?.message ?? "رد درخواست" }}
+                    </span>
+                  </v-tooltip>
+
+                  <!-- اکشن لغو دعوت (فقط دعوت‌های برگزارکننده) -->
+                  <v-tooltip
+                    v-if="
+                      item.direction === 'ORGANIZER_INVITE' &&
+                      item.status === 'PENDING' &&
+                      canCancelInvite
+                    "
+                    location="top"
+                  >
+                    <template #activator="{ props: tipProps }">
+                      <span v-bind="tipProps">
+                        <v-btn
+                          size="x-small"
+                          variant="plain"
+                          rounded="pill"
+                          :disabled="
+                            !!item.cancelLock ||
+                            requestStore.actionLoadingId !== null
+                          "
+                          :loading="requestStore.actionLoadingId === item.id"
+                          aria-label="لغو دعوت‌نامه"
+                          @click="openCancelDialog(item)"
+                        >
+                          <icon-close-circle class="tw:text-red-500 tw:text-[21px]" />
+                        </v-btn>
+                      </span>
+                    </template>
+                    <span class="tw:text-xs tw:p-2">
+                      {{ item.cancelLock?.message ?? "لغو دعوت‌نامه" }}
                     </span>
                   </v-tooltip>
 
@@ -646,6 +756,51 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <!-- ── Cancel Invite Dialog ── -->
+    <v-dialog v-model="cancelDialogOpen" max-width="440" dir="rtl" class="blur-dialog">
+      <v-card rounded="lg">
+        <v-card-title class="tw:bg-secondary-dark tw:dark:bg-primary-dark! tw:mb-3!">
+          <div class="tw:flex tw:justify-between tw:items-center">
+            <div class="tw:invisible">
+              <v-btn icon variant="plain" size="x-small" @click="cancelDialogOpen = false">
+                <icon-close class="tw:text-[18px] tw:text-white!" />
+              </v-btn>
+            </div>
+            <div class="tw:text-[14px]! tw:text-white">لغو دعوت‌نامه لیگ</div>
+            <div>
+              <v-btn icon variant="plain" size="x-small" @click="cancelDialogOpen = false">
+                <icon-close class="tw:text-[18px] tw:text-white!" />
+              </v-btn>
+            </div>
+          </div>
+        </v-card-title>
+
+        <v-card-text class="tw:text-[15px]! tw:text-center!">
+          آیا از لغو دعوت‌نامه ارسال‌شده برای تیم «<span class="tw:font-bold">{{ actionTarget?.team?.name }}</span>» در دوره «<span class="tw:font-bold">{{ actionTarget?.edition?.series?.name }}</span>» مطمئن هستید؟
+        </v-card-text>
+
+        <v-card-actions class="tw:justify-end!">
+          <v-btn
+            variant="text"
+            class="tw:text-[12px]!"
+            :disabled="requestStore.actionLoadingId !== null"
+            @click="cancelDialogOpen = false"
+          >
+            انصراف
+          </v-btn>
+          <v-btn
+            class="tw:bg-secondary-dark! tw:text-white! tw:rounded-md!"
+            :loading="requestStore.actionLoadingId === actionTarget?.id"
+            :disabled="requestStore.actionLoadingId !== null"
+            @click="confirmCancel"
+          >
+            <icon-close class="tw:text-[18px]" />
+            <span class="tw:mr-1! tw:text-[12px]! tw:px-2!">لغو دعوت‌نامه</span>
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
@@ -667,6 +822,7 @@ const router = useRouter();
 const tableHeaders = [
   { title: "ردیف", key: "index", align: "center", sortable: false },
   { title: "تیم و باشگاه", key: "team", align: "start", sortable: false },
+  { title: "جهت", key: "direction", align: "center", sortable: false },
   { title: "رده سنی", key: "ageCategory", align: "center", sortable: false },
   { title: "دوره لیگ", key: "edition", align: "center", sortable: false },
   { title: "فصل", key: "season", align: "center", sortable: false },
@@ -678,6 +834,18 @@ const tableHeaders = [
   { title: "وضعیت", key: "status", align: "center", sortable: false },
   { title: "عملیات", key: "actions", align: "center", sortable: false },
 ];
+
+const directionOptions = [
+  { label: "همه جهت‌ها", value: "ALL" },
+  { label: "درخواست‌های باشگاه‌ها", value: "CLUB_REQUEST" },
+  { label: "دعوت‌های ما", value: "ORGANIZER_INVITE" },
+];
+
+const canCancelInvite = computed(
+  () =>
+    hasPermission("league-teams.create") ||
+    hasPermission("league-registrations.review"),
+);
 
 const statusOptions = [
   { label: "همه وضعیت‌ها", value: "ALL" },
@@ -693,6 +861,12 @@ const parsePositiveInt = (val: unknown): number | null => {
   return Number.isInteger(num) && num > 0 ? num : null;
 };
 
+const VALID_DIRECTIONS = ["ALL", "CLUB_REQUEST", "ORGANIZER_INVITE"];
+const parseDirection = (val: unknown): string => {
+  if (typeof val === "string" && VALID_DIRECTIONS.includes(val)) return val;
+  return "ALL";
+};
+
 const VALID_STATUSES = ["ALL", "PENDING", "APPROVED", "REJECTED", "CANCELED", "EXPIRED"];
 const parseStatus = (val: unknown): string => {
   if (typeof val === "string" && VALID_STATUSES.includes(val)) return val;
@@ -700,6 +874,7 @@ const parseStatus = (val: unknown): string => {
 };
 
 const filters = reactive({
+  direction: parseDirection(route.query.direction),
   status: parseStatus(route.query.status),
   seasonId: parsePositiveInt(route.query.seasonId),
   seriesId: parsePositiveInt(route.query.seriesId),
@@ -713,6 +888,7 @@ const pageSize = ref<number>(parsePositiveInt(route.query.pageSize) ?? 10);
 
 const hasActiveFilters = computed(
   () =>
+    filters.direction !== "ALL" ||
     filters.status !== "PENDING" ||
     filters.seasonId !== null ||
     filters.seriesId !== null ||
@@ -723,13 +899,12 @@ const hasActiveFilters = computed(
 
 let lastLoadedOptionsKey = "";
 
-const hasBlockerLock = (item: any): boolean =>
-  (item.issues ?? []).some((i: any) => i.severity === "BLOCKER") ||
-  (item.status === "PENDING" && Boolean(item.approveLock || item.rejectLock));
-
 const hasWarningsOrLocks = (item: any): boolean =>
   (item.issues?.length ?? 0) > 0 ||
-  (item.status === "PENDING" && Boolean(item.approveLock || item.rejectLock));
+  (item.status === "PENDING" &&
+    ((item.direction === "CLUB_REQUEST" &&
+      Boolean(item.approveLock || item.rejectLock)) ||
+      (item.direction === "ORGANIZER_INVITE" && Boolean(item.cancelLock))));
 
 const hasMenuEntries = (item: any): boolean =>
   hasWarningsOrLocks(item) ||
@@ -787,6 +962,9 @@ const formatDate = (iso: string) => {
 
 const syncQuery = () => {
   const query: Record<string, string> = {};
+  if (filters.direction && filters.direction !== "ALL") {
+    query.direction = filters.direction;
+  }
   if (filters.status) query.status = filters.status;
   if (filters.seasonId) query.seasonId = String(filters.seasonId);
   if (filters.seriesId) query.seriesId = String(filters.seriesId);
@@ -804,6 +982,9 @@ const loadRequests = () => {
     page: page.value,
     pageSize: pageSize.value,
   };
+  if (filters.direction && filters.direction !== "ALL") {
+    params.direction = filters.direction;
+  }
   if (filters.status && filters.status !== "ALL") {
     params.status = filters.status;
   }
@@ -853,6 +1034,7 @@ const onSearchChange = () => {
 };
 
 const resetFilters = () => {
+  filters.direction = "ALL";
   filters.status = "PENDING";
   filters.seasonId = null;
   filters.seriesId = null;
@@ -884,9 +1066,10 @@ watch(pageSize, () => {
   loadRequests();
 });
 
-// ─── Approve / Reject ──
+// ─── Approve / Reject / Cancel Invite ──
 const approveDialogOpen = ref(false);
 const rejectDialogOpen = ref(false);
+const cancelDialogOpen = ref(false);
 const actionTarget = ref<any>(null);
 const rejectReason = ref("");
 
@@ -927,9 +1110,26 @@ const confirmReject = async () => {
   requestStore.getSummary();
 };
 
+const openCancelDialog = (item: any) => {
+  if (item.cancelLock) return;
+  actionTarget.value = item;
+  cancelDialogOpen.value = true;
+};
+
+const confirmCancel = async () => {
+  if (!actionTarget.value) return;
+  const ok = await requestStore.cancelInvite(actionTarget.value.id);
+  if (!ok) return;
+  cancelDialogOpen.value = false;
+  actionTarget.value = null;
+  loadRequests();
+  requestStore.getSummary();
+};
+
 watch(
   () => route.query,
   (q) => {
+    filters.direction = parseDirection(q.direction);
     filters.status = parseStatus(q.status);
     filters.seasonId = parsePositiveInt(q.seasonId);
     filters.seriesId = parsePositiveInt(q.seriesId);

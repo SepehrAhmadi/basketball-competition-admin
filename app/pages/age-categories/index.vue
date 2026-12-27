@@ -220,10 +220,9 @@
                       ? hasPermission('age-categories.create')
                       : hasPermission('age-categories.update')
                   "
-                  block
                   :loading="handlerStore.loadingBtn"
                   :disabled="handlerStore.loadingBtn"
-                  class="tw:bg-secondary-dark! tw:dark:bg-secondary-dark! tw:text-white! tw:rounded-md! tw:flex-1"
+                  class="tw:bg-secondary-dark! tw:dark:bg-secondary-dark! tw:text-white! tw:rounded-md! tw:flex-1 tw:min-w-0!"
                   @click="onFormSubmit"
                 >
                   <icon-check class="tw:text-[18px]" />
@@ -234,7 +233,7 @@
                 <v-btn
                   v-if="editingId"
                   variant="outlined"
-                  class="tw:rounded-md!"
+                  class="tw:rounded-md! tw:flex-1 tw:min-w-0!"
                   @click="openCreateMode"
                 >
                   انصراف
@@ -247,7 +246,7 @@
         <!-- ── Cutoffs card ── -->
         <v-card v-if="editingId" class="tw:rounded-xl! tw:mt-4!">
           <v-card-title
-            class="tw:flex! tw:items-center! tw:justify-between! tw:gap-1! tw:text-[14px]! tw:font-bold! tw:mb-2!"
+            class="tw:flex! tw:items-center! tw:justify-between! tw:gap-1! tw:text-[14px]! tw:font-bold! tw:px-4! tw:mb-2!"
           >
             <div>محدوده‌های سنی</div>
             <v-btn
@@ -262,7 +261,7 @@
             </v-btn>
           </v-card-title>
 
-          <v-card-text>
+          <v-card-text class="tw:px-4!">
             <div
               v-if="ageCategoryStore.cutoffLoading"
               class="tw:flex tw:justify-center tw:py-8"
@@ -275,14 +274,17 @@
             >
               محدوده سنی ثبت نشده
             </div>
-            <div v-else class="tw:flex tw:flex-col tw:gap-3">
-              <v-row
-                v-for="row in cutoffRows"
+            <div v-else class="tw:flex tw:flex-col">
+              <div
+                v-for="(row, idx) in cutoffRows"
                 :key="row.key"
-                density="compact"
-                class="tw:p-3 tw:mt-1!"
+                :class="
+                  idx < cutoffRows.length - 1
+                    ? 'tw:border-b tw:border-gray-200 tw:dark:border-white/10 tw:pb-3! tw:mb-3!'
+                    : ''
+                "
               >
-                <v-col cols="6">
+                <div class="tw:grid tw:grid-cols-2 tw:gap-2">
                   <v-select
                     v-model="row.seasonId"
                     :items="dropdownStore.seasonsResult"
@@ -304,12 +306,10 @@
                       </span>
                     </template>
                   </v-select>
-                </v-col>
 
-                <v-col cols="6">
                   <div class="tw:relative!">
                     <label
-                      v-if="row.minBirthDate"
+                      v-if="row.minBirthDate && !row.noAgeLimit"
                       :for="`minBirthDate-${row.key}`"
                       class="tw:text-[11px] tw:absolute! tw:bg-white! tw:dark:bg-primary-dark! tw:start-3 tw:-top-1.75 tw:z-10! tw:text-color-reverse"
                     >
@@ -324,24 +324,42 @@
                       v-model="row.minBirthDate"
                       :id="`minBirthDate-${row.key}`"
                       simple
-                      placeholder="حداقل تاریخ تولد (الزامی)"
+                      :placeholder="
+                        row.noAgeLimit
+                          ? 'بدون محدودیت سنی'
+                          : 'حداقل تاریخ تولد (الزامی)'
+                      "
                       format="jYYYY/jMM/jDD"
                       display-format="jYYYY/jMM/jDD"
-                      :disabled="!canEditRow(row)"
+                      :disabled="!canEditRow(row) || row.noAgeLimit"
                       class="default-scroll tw:text-gray-300! tw:text-[14px]! tw:text-center!"
                       color="#1d202e"
                     />
                   </div>
-                </v-col>
+                </div>
 
-                <v-col v-if="row.lock" cols="12">
+                <div class="tw:mt-1! tw:mr-1!">
+                  <v-switch
+                    v-model="row.noAgeLimit"
+                    inset="material"
+                    color="secondary"
+                    hide-details
+                    density="compact"
+                    size="x-small"
+                    :disabled="!canEditRow(row)"
+                    @update:model-value="onNoAgeLimitChange(row)"
+                  >
+                    <template #label>
+                      <span class="tw:text-[14px]">بدون محدودیت سنی</span>
+                    </template>
+                  </v-switch>
+                </div>
+
+                <div v-if="row.lock" class="tw:mt-1!">
                   <AdvisoryChip :advisory="row.lock" />
-                </v-col>
+                </div>
 
-                <v-col
-                  cols="12"
-                  class="tw:flex tw:items-center tw:justify-end tw:gap-2"
-                >
+                <div class="tw:flex tw:items-center tw:justify-end tw:gap-2 tw:mt-1!">
                   <v-btn
                     v-if="canEditRow(row)"
                     size="x-small"
@@ -379,8 +397,8 @@
                       row.lock?.message
                     }}</span>
                   </v-tooltip>
-                </v-col>
-              </v-row>
+                </div>
+              </div>
             </div>
           </v-card-text>
         </v-card>
@@ -512,6 +530,7 @@ interface CutoffRow {
   id: number | null;
   seasonId: number | string | null;
   minBirthDate: string;
+  noAgeLimit: boolean;
   lock?: any;
   saving?: boolean;
 }
@@ -620,6 +639,7 @@ const loadCutoffs = async (categoryId: number) => {
     id: c.id,
     seasonId: c.seasonId,
     minBirthDate: c.minBirthDate ?? "",
+    noAgeLimit: c.minBirthDate === null || c.minBirthDate === undefined,
     lock: c.lock ?? null,
   }));
 };
@@ -636,19 +656,33 @@ const addCutoffRow = () => {
     id: null,
     seasonId: null,
     minBirthDate: "",
+    noAgeLimit: false,
   });
+};
+
+const onNoAgeLimitChange = (row: CutoffRow) => {
+  if (row.noAgeLimit) {
+    row.minBirthDate = "";
+  }
 };
 
 const onCutoffSubmit = async (row: CutoffRow) => {
   if (!editingId.value) return;
-  if (
-    row.seasonId === null ||
-    row.seasonId === "" ||
-    !/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(row.minBirthDate || "")
-  ) {
-    handlerStore.setError("لطفا فصل و تاریخ معتبر را وارد کنید.");
+  if (row.seasonId === null || row.seasonId === "") {
+    handlerStore.setError("لطفا فصل را انتخاب کنید.");
     return;
   }
+  if (
+    !row.noAgeLimit &&
+    !/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(row.minBirthDate || "")
+  ) {
+    handlerStore.setError(
+      "لطفا تاریخ تولد معتبر را وارد کنید یا گزینه «بدون محدودیت سنی» را فعال کنید.",
+    );
+    return;
+  }
+
+  const nextMinBirthDate = row.noAgeLimit ? null : row.minBirthDate;
 
   row.saving = true;
   try {
@@ -656,7 +690,7 @@ const onCutoffSubmit = async (row: CutoffRow) => {
       const created = await ageCategoryStore.createCutoff({
         ageCategoryId: editingId.value,
         seasonId: row.seasonId,
-        minBirthDate: row.minBirthDate,
+        minBirthDate: nextMinBirthDate,
       });
       if (created) {
         row.id = created.id;
@@ -665,7 +699,7 @@ const onCutoffSubmit = async (row: CutoffRow) => {
     } else {
       const updated = await ageCategoryStore.updateCutoff(row.id, {
         seasonId: row.seasonId,
-        minBirthDate: row.minBirthDate,
+        minBirthDate: nextMinBirthDate,
       });
       if (!updated && editingId.value) {
         await loadCutoffs(editingId.value);

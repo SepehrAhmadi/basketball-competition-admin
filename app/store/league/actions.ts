@@ -256,20 +256,27 @@ export function useLeagueActions(state: StateType) {
   };
 
   // POST /admin/league-editions/:editionId/teams — verifyPermission("league-teams.create")
-  const addTeamToLeague = (leagueId: number | string, teamId: number) => {
+  const addTeamToLeague = (
+    leagueId: number | string,
+    teamId: number,
+    note?: string,
+  ): Promise<{ mode: "DIRECT" | "REQUEST"; leagueTeam?: any; request?: any } | null> => {
     const axios = useApi();
     handlerStore.loadingBtn = true;
 
+    const payload: Record<string, any> = { teamId };
+    if (note?.trim()) payload.note = note.trim();
+
     return axios
-      .post(`/admin/league-editions/${leagueId}/teams`, { teamId })
+      .post(`/admin/league-editions/${leagueId}/teams`, payload)
       .then((res) => {
         handlerStore.setSuccess(res.data.message);
-        return true;
+        return res.data.data ?? null;
       })
       .catch((err) => {
         console.log(err);
         handlerStore.setError(errorMessage(err));
-        return false;
+        return null;
       })
       .finally(() => {
         handlerStore.loadingBtn = false;
