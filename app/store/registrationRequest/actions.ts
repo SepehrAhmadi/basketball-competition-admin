@@ -96,6 +96,63 @@ export function useRegistrationRequestActions(state: StateType) {
       });
   };
 
+  const cancelInvite = (requestId: number): Promise<any | null> => {
+    const axios = useApi();
+    state.actionLoadingId.value = requestId;
+    handlerStore.loadingBtn = true;
+
+    return axios
+      .post(`/admin/league-registration-requests/${requestId}/cancel`)
+      .then((res) => {
+        handlerStore.setSuccess(res.data.message);
+        return res.data.data ?? true;
+      })
+      .catch((err) => {
+        console.log(err);
+        handlerStore.setError(errorMessage(err));
+        return null;
+      })
+      .finally(() => {
+        state.actionLoadingId.value = null;
+        handlerStore.loadingBtn = false;
+      });
+  };
+
+  const fetchEditionInvites = (
+    editionId: number | string,
+    params?: Record<string, any>,
+  ): Promise<{ items: any[]; total: number; page: number; pageSize: number }> => {
+    const axios = useApi();
+
+    return axios
+      .get("/admin/league-registration-requests", {
+        params: {
+          editionId,
+          direction: "ORGANIZER_INVITE",
+          ...(params ?? {}),
+        },
+      })
+      .then((res) => {
+        const data = res.data.data ?? {};
+        return {
+          items: data.items ?? [],
+          total: data.total ?? data.meta?.total ?? 0,
+          page: data.page ?? params?.page ?? 1,
+          pageSize: data.pageSize ?? params?.pageSize ?? 8,
+        };
+      })
+      .catch((err) => {
+        console.log(err);
+        handlerStore.setError(errorMessage(err));
+        return {
+          items: [],
+          total: 0,
+          page: params?.page ?? 1,
+          pageSize: params?.pageSize ?? 8,
+        };
+      });
+  };
+
   const handleRealtimeNotification = (payload: any) => {
     if (payload?.entityType === "LEAGUE_REGISTRATION_REQUEST") {
       return getSummary();
@@ -108,6 +165,8 @@ export function useRegistrationRequestActions(state: StateType) {
     getSummary,
     approveRequest,
     rejectRequest,
+    cancelInvite,
+    fetchEditionInvites,
     handleRealtimeNotification,
   };
 }
