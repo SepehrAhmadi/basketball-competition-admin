@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { useDisplay } from "vuetify";
 
 interface Props {
   headers: any[];
@@ -15,29 +14,7 @@ const props = withDefaults(defineProps<Props>(), {
   height: undefined,
 });
 
-const { name } = useDisplay();
-
-const getDynamicHeight = (breakpoint: string): number => {
-  switch (breakpoint) {
-    case "xxl":
-    case "xl":
-      return 685;
-    case "lg":
-      return 375;
-    case "md":
-      return 400;
-    case "sm":
-      return 300;
-    case "xs":
-    default:
-      return 300;
-  }
-};
-
-const tableHeight = computed<string | number>(() => {
-  if (props.height !== undefined) return props.height;
-  return getDynamicHeight(name.value);
-});
+const hasExplicitHeight = computed(() => props.height !== undefined);
 
 const page = defineModel<number>("page", {
   default: 1,
@@ -65,7 +42,10 @@ const onOptionsChange = (options: { page: number; itemsPerPage: number }) => {
 </script>
 
 <template>
-  <v-card class="tw:rounded-xl!">
+  <v-card
+    class="general-data-table-card tw:rounded-xl!"
+    :class="{ 'general-data-table-card--viewport': !hasExplicitHeight }"
+  >
     <v-data-table-server
       v-model:page="page"
       v-model:items-per-page="itemsPerPage"
@@ -73,11 +53,12 @@ const onOptionsChange = (options: { page: number; itemsPerPage: number }) => {
       :items="items"
       :headers="headers"
       :loading="loading"
-      :height="tableHeight"
+      :height="hasExplicitHeight ? props.height : undefined"
       fixed-header
       fixed-footer
       hide-default-footer
       class="general-data-table tw:bg-white! tw:dark:bg-primary-dark!"
+      :class="{ 'general-data-table--viewport': !hasExplicitHeight }"
       @update:options="onOptionsChange"
     >
 
@@ -121,6 +102,28 @@ const onOptionsChange = (options: { page: number; itemsPerPage: number }) => {
 </template>
 
 <style>
+/* Match card height (header + rows + pagination footer) to visible viewport below app bar */
+.general-data-table-card--viewport {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--v-layout-top, 64px) - 32px);
+  min-height: 320px;
+  overflow: hidden;
+}
+
+.general-data-table--viewport {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.general-data-table--viewport > .v-table__wrapper {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+}
+
 /* Fix Chromium RTL bug: sticky on <thead> freezes horizontal scroll; apply sticky to <th> instead */
 .general-data-table.v-table--fixed-header > .v-table__wrapper > table > thead {
   position: static !important;

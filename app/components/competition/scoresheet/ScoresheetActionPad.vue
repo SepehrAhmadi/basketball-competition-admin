@@ -1,9 +1,9 @@
 <template>
   <div class="tw:h-full tw:flex tw:flex-col tw:gap-2.5 tw:min-h-0">
     <!-- Action Pad Card (compact) -->
-    <v-card rounded="lg" class="tw:p-2! tw:shrink-0">
+    <v-card rounded="lg" class="tw:p-1.5! tw:shrink-0">
       <div
-        class="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:px-2.5! tw:py-1.5! tw:mb-2! tw:rounded-md tw:bg-gray-50 tw:dark:bg-gray-800 tw:border tw:border-gray-200 tw:dark:border-gray-600"
+        class="tw:flex tw:items-center tw:justify-between tw:gap-1.5 tw:px-2! tw:py-1! tw:mb-1.5! tw:rounded-md tw:bg-gray-50 tw:dark:bg-gray-800 tw:border tw:border-gray-200 tw:dark:border-gray-600"
       >
         <span class="tw:inline-flex tw:items-center tw:gap-1 tw:text-[11px] tw:text-color-lighter">
           <icon-user class="tw:text-[14px]" />
@@ -43,23 +43,23 @@
         </v-btn>
       </div>
 
-      <div v-else class="tw:space-y-2">
+      <div v-else class="tw:space-y-1.5">
         <div
           v-for="section in groupedActions"
           :key="section.key"
-          class="tw:py-1!"
+          class="tw:py-0.5!"
         >
-          <div class="tw:text-[10px] tw:text-color-lighter tw:mb-1!">
+          <div class="tw:text-[10px] tw:text-color-lighter tw:mb-0.5!">
             {{ section.title }}
           </div>
-          <div class="tw:grid tw:gap-2" :class="section.colsClass">
+          <div class="tw:grid tw:gap-1.5" :class="section.colsClass">
             <v-btn
               v-for="item in section.items"
               :key="item.value"
-              size="small"
+              size="x-small"
               density="compact"
               variant="outlined"
-              class="tw:h-7! tw:rounded-md! tw:border-gray-300! tw:dark:border-gray-600! tw:bg-gray-50! tw:dark:bg-gray-800! tw:text-[11px]! tw:font-medium! tw:normal-case!"
+              class="tw:h-6! tw:min-w-0! tw:px-1.5! tw:rounded-md! tw:border-gray-300! tw:dark:border-gray-600! tw:bg-gray-50! tw:dark:bg-gray-800! tw:text-[10.5px]! tw:font-medium! tw:normal-case!"
               :disabled="btnDisabled"
               @click="emit('record', item.value)"
             >

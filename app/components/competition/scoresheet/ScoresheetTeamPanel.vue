@@ -1,7 +1,7 @@
 <template>
   <v-card
     rounded="lg"
-    class="tw:p-2! tw:h-full! tw:flex! tw:flex-col! tw:min-h-0"
+    class="tw:p-1.5! tw:h-full! tw:flex! tw:flex-col! tw:min-h-0"
   >
     <!-- Team Header (compact) -->
     <div
@@ -49,11 +49,11 @@
       </v-btn>
     </div>
 
-    <div v-else class="tw:space-y-1.5!">
+    <div v-else class="tw:space-y-1!">
       <div
         v-for="p in onCourt"
         :key="p.leagueTeamMemberId"
-        class="tw:flex tw:items-center tw:justify-between tw:gap-1.5 tw:px-2! tw:py-1! tw:rounded-md tw:border tw:cursor-pointer tw:transition"
+        class="tw:flex tw:items-center tw:justify-between tw:gap-1.5 tw:px-1.5! tw:py-0.5! tw:rounded-md tw:border tw:cursor-pointer tw:transition"
         :class="[
           selectedMemberId === p.leagueTeamMemberId
             ? 'tw:border-gray-400! tw:dark:border-gray-400! tw:bg-gray-100/90 tw:dark:bg-white/10 tw:shadow-xs'
@@ -63,9 +63,9 @@
         ]"
         @click="emit('select', p.leagueTeamMemberId)"
       >
-        <div class="tw:flex tw:items-center tw:gap-2 tw:min-w-0">
+        <div class="tw:flex tw:items-center tw:gap-1.5 tw:min-w-0">
           <span
-            class="tw:w-9 tw:h-8 tw:shrink-0 tw:rounded-md tw:bg-gray-200/80 tw:dark:bg-gray-700 tw:flex tw:items-center tw:justify-center tw:text-[15px] tw:font-extrabold tw:tabular-nums"
+            class="tw:w-7 tw:h-7 tw:shrink-0 tw:rounded-md tw:bg-gray-200/80 tw:dark:bg-gray-700 tw:flex tw:items-center tw:justify-center tw:text-[13px] tw:font-extrabold tw:tabular-nums"
           >
             {{ p.jerseyNumber ?? "—" }}
           </span>
@@ -187,12 +187,12 @@
       </div>
       <div
         v-else
-        class="tiny-scroll tw:space-y-1.5! tw:flex-1 tw:min-h-0 tw:max-h-72 tw:lg:max-h-none! tw:overflow-y-auto tw:pl-1!"
+        class="tiny-scroll tw:space-y-1! tw:flex-1 tw:min-h-0 tw:max-h-72 tw:lg:max-h-none! tw:overflow-y-auto tw:pl-1!"
       >
         <div
           v-for="p in bench"
           :key="p.leagueTeamMemberId"
-          class="tw:flex tw:items-center tw:justify-between tw:gap-1.5 tw:px-2! tw:py-1! tw:rounded-md tw:border tw:cursor-pointer tw:transition"
+          class="tw:flex tw:items-center tw:justify-between tw:gap-1.5 tw:px-1.5! tw:py-0.5! tw:rounded-md tw:border tw:cursor-pointer tw:transition"
           :class="[
             swapOutMemberId !== null
               ? 'tw:border-gray-400! tw:bg-gray-100/80 tw:dark:bg-white/10'
@@ -202,9 +202,9 @@
           ]"
           @click="onBenchClick(p.leagueTeamMemberId)"
         >
-          <div class="tw:flex tw:items-center tw:gap-2 tw:min-w-0">
+          <div class="tw:flex tw:items-center tw:gap-1.5 tw:min-w-0">
             <span
-              class="tw:w-9 tw:h-8 tw:shrink-0 tw:rounded-md tw:bg-gray-200/70 tw:dark:bg-gray-700 tw:flex tw:items-center tw:justify-center tw:text-[15px] tw:font-extrabold tw:tabular-nums"
+              class="tw:w-7 tw:h-7 tw:shrink-0 tw:rounded-md tw:bg-gray-200/70 tw:dark:bg-gray-700 tw:flex tw:items-center tw:justify-center tw:text-[13px] tw:font-extrabold tw:tabular-nums"
             >
               {{ p.jerseyNumber ?? "—" }}
             </span>
